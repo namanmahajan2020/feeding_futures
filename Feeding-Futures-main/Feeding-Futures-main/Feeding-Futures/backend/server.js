@@ -111,10 +111,22 @@ app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json({ limit: "32kb" }));
 
-const apiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-8", legacyHeaders: false, message: { message: "Too many requests. Please try again shortly." } });
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false, message: { message: "Too many sign-in attempts. Try again later." } });
+const makeLimiter = (windowMs, limit, message) => rateLimit({
+  windowMs,
+  limit,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message },
+});
+
+const apiLimiter = makeLimiter(15 * 60 * 1000, 300, "Too many requests. Please try again shortly.");
+const authLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many sign-in attempts. Try again later.");
+const donationLimiter = makeLimiter(60 * 60 * 1000, 10, "Too many donations submitted. Please try again later.");
+const feedbackLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many feedback submissions. Please try again later.");
 app.use("/api", apiLimiter);
 app.use(["/api/users/login", "/api/users/signup", "/api/delivery/login", "/api/delivery/signup", "/api/admin/login"], authLimiter);
+app.post("/api/food-donation", donationLimiter);
+app.post("/api/feedback", feedbackLimiter);
 
 app.use(async (req, res, next) => {
   try {

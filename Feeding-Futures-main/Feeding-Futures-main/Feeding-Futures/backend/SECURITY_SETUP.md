@@ -18,6 +18,19 @@ Set these values in Render's backend service environment and locally in `backend
 
 User and delivery login return eight-hour signed bearer tokens, held in `sessionStorage` for the current separate frontend/API hosting arrangement. The admin demo uses the original browser-side credential check and browser storage flags for its UI route guard; backend admin read endpoints are open for demonstration. Browser-side credentials and flags do not provide security.
 
+## Rate limits
+
+- All `/api` routes: 300 requests per IP per 15 minutes.
+- Signup/login routes: 10 requests per IP per 15 minutes.
+- Donation creation: 10 requests per IP per hour.
+- Feedback submission: 10 requests per IP per 15 minutes.
+
+The current limiter uses its in-process memory store, which is suitable for the current single-instance deployment. If the API is run across multiple instances, use a shared store such as Redis so clients cannot get a separate quota on each instance.
+
+## Request and data validation
+
+New account passwords must be at least 8 characters and no more than 72 UTF-8 bytes (bcrypt's effective input limit). Existing account login continues to accept existing password lengths. Donation creation takes donor name and email from the authenticated account, and status/rating changes are validated and authorized server-side.
+
 ## Rollout notes
 
 Deploy the backend with all required environment variables before deploying frontends that expect token-protected routes. Existing API requests that previously worked without login now correctly return `401` or `403`. Verify user signup/login, delivery signup/login and status changes, admin login/dashboard, feedback submission, and donor profile before promoting the deployment. Keep a verified database backup and a previous deployment available for rollback.

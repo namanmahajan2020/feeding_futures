@@ -329,6 +329,7 @@ const AuthForm = ({ onLogin }) => {
                     type="password"
                     value={formData.password}
                     onChange={handleChange}
+                    minLength={isSignup ? 8 : undefined}
                     placeholder="Enter your password"
                     required
                     disabled={isSubmitting}

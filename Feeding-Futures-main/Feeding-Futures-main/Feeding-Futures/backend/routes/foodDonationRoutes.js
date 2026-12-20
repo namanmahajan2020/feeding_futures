@@ -1,14 +1,17 @@
 import express from "express";
 import mongoose from "mongoose";
 import FoodDonation from "../models/foodDonation.js";
+import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
-import { donationSchema, validateBody } from "../middleware/validation.js";
+import { donationSchema, donationStatusSchema, ratingSchema, validateBody } from "../middleware/validation.js";
 
 const router = express.Router();
 router.use(requireAuth("user", "delivery", "admin"));
 
 router.post("/", requireAuth("user"), validateBody(donationSchema), async (req, res) => {
-  const donation = await FoodDonation.create({ ...req.body, email: req.auth.email, status: "Pending" });
+  const donor = await User.findById(req.auth.sub).select("name email").lean();
+  if (!donor) return res.status(401).json({ message: "Account is no longer available. Sign in again." });
+  const donation = await FoodDonation.create({ ...req.body, name: donor.name, email: donor.email, status: "Pending" });
   return res.status(201).json({ message: "Donation submitted successfully", donation });
 });
 
@@ -27,7 +30,7 @@ router.get("/", async (req, res) => {
   return res.json(await FoodDonation.find(filter).sort({ createdAt: -1 }).limit(200).lean());
 });
 
-router.put("/:id/status", requireAuth("delivery"), async (req, res) => {
+router.put("/:id/status", requireAuth("delivery"), validateBody(donationStatusSchema), async (req, res) => {
   const { status } = req.body;
   if (!["Processing", "Collected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
@@ -41,7 +44,7 @@ router.put("/:id/status", requireAuth("delivery"), async (req, res) => {
   return res.json(updated);
 });
 
-router.put("/rate/:id", requireAuth("delivery"), async (req, res) => {
+router.put("/rate/:id", requireAuth("delivery"), validateBody(ratingSchema), async (req, res) => {
   const rating = Number(req.body.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ message: "Rating must be an integer from 1 to 5" });
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
