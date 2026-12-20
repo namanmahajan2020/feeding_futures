@@ -23,6 +23,18 @@ const foodDonationSchema = new mongoose.Schema({
     actorEmail: { type: String, required: true },
     changedAt: { type: Date, default: Date.now, required: true },
   }],
+  notificationEvents: [{
+    _id: false,
+    eventId: { type: String, required: true },
+    eventType: { type: String, enum: ["submitted", "processing", "collected"], required: true },
+    status: { type: String, enum: ["Pending", "Processing", "Collected"], required: true },
+    recipient: { type: String, required: true },
+    state: { type: String, enum: ["pending", "sent", "failed"], default: "pending", required: true },
+    attempts: { type: Number, default: 0 },
+    lastError: { type: String, default: "" },
+    createdAt: { type: Date, default: Date.now },
+    sentAt: { type: Date, default: null },
+  }],
 }, {
   timestamps: true
 });

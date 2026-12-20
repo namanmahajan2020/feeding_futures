@@ -50,5 +50,7 @@ jobs:
         working-directory: backend
       - run: npm run check
         working-directory: backend
+      - run: npm test
+        working-directory: backend
       - run: npm audit --omit=dev
         working-directory: backend

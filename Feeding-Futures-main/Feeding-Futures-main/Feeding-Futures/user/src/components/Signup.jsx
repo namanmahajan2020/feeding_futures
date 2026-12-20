@@ -8,8 +8,6 @@ const inputClassName =
 const fieldLabelClassName =
   "mb-1.5 block text-sm font-semibold tracking-[0.03em] text-slate-800";
 
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 // Gender Select Component
 const GenderSelect = ({ value, onChange, disabled = false }) => {
   const [open, setOpen] = useState(false);
@@ -153,7 +151,16 @@ const AuthForm = () => {
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [otpPurpose, setOtpPurpose] = useState("");
+  const [otp, setOtp] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return undefined;
+    const timer = window.setTimeout(() => setResendSeconds((remaining) => remaining - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
 
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -173,44 +180,78 @@ const AuthForm = () => {
 
       const res = await axios.post(url, formData);
       setSuccess(res.data.message);
-
-      const user = res.data.user;
-
-      if (user) {
-        if (res.data.token) sessionStorage.setItem("authToken", res.data.token);
-        setSuccess(isSignup ? "Creating your account..." : "Logging you in...");
-        await delay(1400);
-        localStorage.setItem("name", user.name);
-        localStorage.setItem("email", user.email);
-        localStorage.setItem("gender", user.gender);
-        localStorage.setItem("location", user.location);
-        navigate("/");
-      } else if (isSignup) {
-        const loginRes = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL}/api/users/login`,
-          {
-            email: formData.email,
-            password: formData.password,
-          }
-        );
-
-        const loginUser = loginRes.data.user;
-        setSuccess("Creating your account...");
-        await delay(1400);
-
-        localStorage.setItem("name", loginUser.name);
-        localStorage.setItem("email", loginUser.email);
-        localStorage.setItem("gender", loginUser.gender);
-        localStorage.setItem("location", loginUser.location);
-        navigate("/");
-      }
+      setOtpPurpose(res.data.purpose || (isSignup ? "email-verification" : "login"));
+      setResendSeconds(60);
+      setSuccess("Enter the six-digit code sent to your email. Delivery may take a short time.");
     } catch (err) {
       setError(err.response?.data?.message || "Something went wrong");
-      await delay(1200);
     } finally {
       setIsProcessing(false);
     }
   };
+
+  const handleOtpVerify = async (event) => {
+    event.preventDefault();
+    if (isProcessing) return;
+    setIsProcessing(true);
+    setError("");
+    try {
+      const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/verify`, {
+        email: formData.email,
+        purpose: otpPurpose,
+        otp,
+      });
+      const { token, user } = response.data;
+      sessionStorage.setItem("authToken", token);
+      localStorage.setItem("name", user.name);
+      localStorage.setItem("email", user.email);
+      localStorage.setItem("gender", user.gender || "");
+      localStorage.setItem("location", user.location || "");
+      navigate("/");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not verify the code. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendSeconds > 0 || isProcessing) return;
+    setIsProcessing(true);
+    setError("");
+    try {
+      await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose });
+      setResendSeconds(60);
+      setSuccess("If the account can continue, a new code has been sent.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not request another code.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  if (otpPurpose) {
+    return (
+      <section className="relative flex min-h-[calc(100vh-4.5rem)] items-center bg-[#eef5ef] px-4 py-10 sm:px-6">
+        <div className="mx-auto w-full max-w-xl rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-9">
+          <p className="text-sm font-bold uppercase tracking-widest text-emerald-700">Email verification</p>
+          <h2 className="mt-3 text-3xl font-black text-slate-900">Check your inbox</h2>
+          <p className="mt-2 text-slate-600">Enter the six-digit code sent to {formData.email}.</p>
+          <form onSubmit={handleOtpVerify} className="mt-6 space-y-4">
+            <label htmlFor="otp-code" className="block text-sm font-semibold text-slate-700">Verification code</label>
+            <input id="otp-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className={`${inputClassName} text-center text-2xl tracking-[0.5em]`} />
+            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+            {success && <p role="status" className="text-sm text-emerald-700">{success}</p>}
+            <button disabled={isProcessing || otp.length !== 6} className="w-full rounded-xl bg-emerald-700 px-5 py-3 font-bold text-white disabled:opacity-50">{isProcessing ? "Checking…" : "Verify and continue"}</button>
+          </form>
+          <button type="button" onClick={handleResendOtp} disabled={isProcessing || resendSeconds > 0} className="mt-4 w-full rounded-xl border border-emerald-200 px-5 py-3 font-semibold text-emerald-800 disabled:opacity-50">
+            {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code"}
+          </button>
+          <button type="button" onClick={() => { setOtpPurpose(""); setOtp(""); setError(""); }} className="mt-3 w-full py-2 text-sm text-slate-600">Back to sign in</button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

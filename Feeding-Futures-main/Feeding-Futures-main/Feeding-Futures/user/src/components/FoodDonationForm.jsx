@@ -163,6 +163,8 @@ const FoodDonationForm = () => {
                                     />
                                     <img
                                         src="img/raw-food.png"
+                                        loading="lazy"
+                                        decoding="async"
                                         alt="raw-food"
                                         className={`w-40 cursor-pointer hover:scale-105  ${formData.category === 'raw-food' ? 'border-2 border-green-600 rounded-md' : ''}`}
                                     />
@@ -180,6 +182,8 @@ const FoodDonationForm = () => {
                                     />
                                     <img
                                         src="img/cooked-food.png"
+                                        loading="lazy"
+                                        decoding="async"
                                         alt="cooked-food"
                                         className={`w-40 cursor-pointer hover:scale-105  ${formData.category === 'cooked-food' ? 'border-2 border-green-600 rounded-md' : ''}`}
                                     />
@@ -197,6 +201,8 @@ const FoodDonationForm = () => {
                                     />
                                     <img
                                         src="img/packed-food.png"
+                                        loading="lazy"
+                                        decoding="async"
                                         alt="packed-food"
                                         className={`w-40 cursor-pointer hover:scale-105 ${formData.category === 'packed-food' ? 'border-2 border-green-600 rounded-md' : ''}`}
                                     />

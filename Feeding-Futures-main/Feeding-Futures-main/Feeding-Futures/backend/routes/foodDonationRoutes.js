@@ -5,6 +5,8 @@ import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { donationSchema, donationStatusSchema, ratingSchema, validateBody } from "../middleware/validation.js";
 import { findPage, getPagination, setPaginationHeaders } from "../utils/pagination.js";
+import { randomUUID } from "node:crypto";
+import { enqueueDonationNotification } from "../services/notifications.js";
 
 const router = express.Router();
 router.use(requireAuth("user", "delivery", "admin"));
@@ -22,6 +24,7 @@ router.post("/", requireAuth("user"), validateBody(donationSchema), async (req, 
   }
 
   try {
+    const notificationEvent = { eventId: randomUUID(), eventType: "submitted", status: "Pending", recipient: donor.email, state: "pending" };
     const donation = await FoodDonation.create({
       ...req.body,
       name: donor.name,
@@ -29,7 +32,9 @@ router.post("/", requireAuth("user"), validateBody(donationSchema), async (req, 
       status: "Pending",
       ...(idempotencyKey ? { idempotencyKey } : {}),
       statusHistory: [{ status: "Pending", actorRole: "user", actorEmail: donor.email }],
+      notificationEvents: [notificationEvent],
     });
+    await enqueueDonationNotification(donation, notificationEvent);
     return res.status(201).json({ message: "Donation submitted successfully", donation });
   } catch (error) {
     if (error?.code === 11000 && idempotencyKey) {
@@ -76,15 +81,20 @@ router.put("/:id/status", requireAuth("delivery"), validateBody(donationStatusSc
   const validTransition = (current.status === "Pending" && status === "Processing") || (current.status === "Processing" && status === "Collected" && current.deliveryPartner === req.auth.email);
   if (!validTransition) return res.status(409).json({ message: "Invalid donation status transition" });
   const filter = { _id: current._id, status: current.status, deliveryPartner: current.deliveryPartner };
+  const notificationEvent = { eventId: randomUUID(), eventType: status.toLowerCase(), status, recipient: current.email, state: "pending" };
   const updated = await FoodDonation.findOneAndUpdate(
     filter,
     {
       $set: { status, deliveryPartner: req.auth.email },
-      $push: { statusHistory: { status, actorRole: "delivery", actorEmail: req.auth.email, changedAt: new Date() } },
+      $push: {
+        statusHistory: { status, actorRole: "delivery", actorEmail: req.auth.email, changedAt: new Date() },
+        notificationEvents: notificationEvent,
+      },
     },
     { new: true, runValidators: true }
   );
   if (!updated) return res.status(409).json({ message: "Donation was updated by another request. Refresh and try again." });
+  await enqueueDonationNotification(updated, notificationEvent);
   return res.json(updated);
 });
 

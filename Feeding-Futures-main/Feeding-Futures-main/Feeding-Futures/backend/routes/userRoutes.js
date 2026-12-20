@@ -1,69 +1,77 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import OtpChallenge from "../models/OtpChallenge.js";
 import { signToken } from "../middleware/auth.js";
-import { loginSchema, signupSchema, validateBody } from "../middleware/validation.js";
+import { issueOtp, verifyOtp } from "../services/otp.js";
+import { loginSchema, otpRequestSchema, otpVerifySchema, signupSchema, validateBody } from "../middleware/validation.js";
+import { notificationEmailQueue } from "../queues/emailQueues.js";
 
 const router = express.Router();
+const genericOtpMessage = "If the account can continue, a code has been sent to the email address.";
+const publicUser = (user) => ({ _id: user._id, name: user.name, email: user.email, gender: user.gender, location: user.location, emailVerified: true, createdAt: user.createdAt });
 
-// SIGNUP
 router.post("/signup", validateBody(signupSchema), async (req, res) => {
   const { name, email, password, gender, location } = req.body;
-
   try {
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "Email already exists" });
+    let user = await User.findOne({ email });
+    if (!user) {
+      user = await User.create({ name, email, password, gender, location, emailVerified: false });
+    } else if (user.emailVerified) {
+      return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
     }
-
-    const user = new User({ name, email, password, gender, location });
-    await user.save();
-
-    res.status(201).json({
-      message: "Signup successful",
-      token: signToken({ id: user._id, email: user.email, role: "user" }),
-      user: {
-        name: user.name,
-        email: user.email,
-        gender: user.gender,
-        location: user.location,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err) {
-    if (err?.code === 11000) return res.status(409).json({ message: "Email already exists" });
-    console.error("Signup error:", err);
-    res.status(500).json({ message: "Server error" });
+    await issueOtp({ user, purpose: "email-verification" });
+    return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
+  } catch (error) {
+    if (error?.code === 11000) return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
+    throw error;
   }
 });
 
-// LOGIN
 router.post("/login", validateBody(loginSchema), async (req, res) => {
   const { email, password } = req.body;
+  const user = await User.findOne({ email });
+  const passwordMatches = user
+    ? await bcrypt.compare(password, user.password)
+    : await bcrypt.compare(password, "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy").catch(() => false);
+  if (!user || !passwordMatches) return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "login" });
+  const purpose = user.emailVerified ? "login" : "email-verification";
+  await issueOtp({ user, purpose });
+  return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose });
+});
 
-  try {
-    const user = await User.findOne({ email });
-    if (!user) return res.status(401).json({ message: "Invalid email or password" });
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ message: "Invalid email or password" });
-
-    res.status(200).json({
-      message: "Login successful",
-      token: signToken({ id: user._id, email: user.email, role: "user" }),
-      userId: String(user._id),
-      user: {
-        name: user.name,
-        email: user.email,
-        gender: user.gender,
-        location: user.location,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err) {
-    console.error("Login error:", err);
-    res.status(500).json({ message: "Server error" });
+router.post("/otp/resend", validateBody(otpRequestSchema), async (req, res) => {
+  const user = await User.findOne({ email: req.body.email });
+  const allowed = user && ((req.body.purpose === "email-verification" && !user.emailVerified) || (req.body.purpose === "login" && user.emailVerified));
+  if (allowed) {
+    const pendingChallenge = await OtpChallenge.exists({ userId: user._id, purpose: req.body.purpose, consumedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: 5 } });
+    if (pendingChallenge) await issueOtp({ user, purpose: req.body.purpose });
   }
+  return res.status(202).json({ message: genericOtpMessage, cooldownSeconds: 60 });
+});
+
+router.post("/otp/verify", validateBody(otpVerifySchema), async (req, res) => {
+  const user = await User.findOne({ email: req.body.email });
+  if (!user) return res.status(400).json({ message: "The code is invalid or expired" });
+  const purpose = req.body.purpose;
+  if ((purpose === "email-verification" && user.emailVerified) || (purpose === "login" && !user.emailVerified)) {
+    return res.status(400).json({ message: "The code is invalid or expired" });
+  }
+  const result = await verifyOtp({ userId: user._id, purpose, otp: req.body.otp });
+  if (!result.ok) return res.status(400).json({ message: "The code is invalid or expired" });
+
+  if (purpose === "email-verification") {
+    await User.updateOne({ _id: user._id, emailVerified: false }, { $set: { emailVerified: true, emailVerifiedAt: new Date() } });
+    await notificationEmailQueue.add("welcome-confirmation", {
+      email: user.email,
+      name: user.name,
+      eventType: "verified",
+      donation: { foodname: "Your account", status: "Email verified" },
+    }, { jobId: `welcome-${user.id}`, priority: 10 });
+  }
+  const refreshed = await User.findById(user._id).lean();
+  if (!refreshed?.emailVerified) return res.status(409).json({ message: "Email verification could not be completed. Please retry." });
+  return res.json({ message: purpose === "email-verification" ? "Email verified" : "Login successful", token: signToken({ id: user._id, email: user.email, role: "user" }), user: publicUser(refreshed) });
 });
 
 export default router;

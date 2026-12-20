@@ -1,10 +1,13 @@
+import "dotenv/config";
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import dotenv from "dotenv";
-import { randomUUID } from "node:crypto";
+import { RedisStore } from "rate-limit-redis";
+import { createHash, randomUUID } from "node:crypto";
+import { createRateLimitRedisConnection } from "./config/redis.js";
+import { closeQueues, notificationEmailQueue, otpEmailQueue } from "./queues/emailQueues.js";
 
 import userRoutes from "./routes/userRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
@@ -12,10 +15,9 @@ import foodDonationRoutes from "./routes/foodDonationRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import deliveryRoutes from "./routes/deliveryRoutes.js";
 
-dotenv.config();
-
 const app = express();
 app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
+const rateLimitRedis = createRateLimitRedisConnection();
 
 app.use((req, res, next) => {
   req.requestId = randomUUID();
@@ -132,20 +134,31 @@ app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json({ limit: "32kb" }));
 
-const makeLimiter = (windowMs, limit, message) => rateLimit({
+const makeLimiter = (windowMs, limit, message, prefix, keyGenerator) => rateLimit({
   windowMs,
   limit,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { message },
+  passOnStoreError: false,
+  ...(keyGenerator ? { keyGenerator } : {}),
+  store: new RedisStore({
+    prefix: `feeding-futures:${prefix}:`,
+    sendCommand: (command, ...args) => rateLimitRedis.call(command, ...args),
+  }),
 });
 
-const apiLimiter = makeLimiter(15 * 60 * 1000, 300, "Too many requests. Please try again shortly.");
-const authLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many sign-in attempts. Try again later.");
-const donationLimiter = makeLimiter(60 * 60 * 1000, 10, "Too many donations submitted. Please try again later.");
-const feedbackLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many feedback submissions. Please try again later.");
+const apiLimiter = makeLimiter(15 * 60 * 1000, 300, "Too many requests. Please try again shortly.", "api");
+const authLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many sign-in attempts. Try again later.", "auth");
+const donationLimiter = makeLimiter(60 * 60 * 1000, 10, "Too many donations submitted. Please try again later.", "donation");
+const feedbackLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many feedback submissions. Please try again later.", "feedback");
+const accountKey = (req) => `account:${createHash("sha256").update(String(req.body?.email || "unknown").trim().toLowerCase()).digest("hex")}`;
+const otpIssueLimiter = makeLimiter(15 * 60 * 1000, 5, "Too many code requests. Please wait before trying again.", "otp-issue", accountKey);
+const otpVerifyLimiter = makeLimiter(15 * 60 * 1000, 10, "Too many code attempts. Please try again later.", "otp-verify", accountKey);
 app.use("/api", apiLimiter);
 app.use(["/api/users/login", "/api/users/signup", "/api/delivery/login", "/api/delivery/signup", "/api/admin/login"], authLimiter);
+app.use(["/api/users/signup", "/api/users/login", "/api/users/otp/resend"], otpIssueLimiter);
+app.use("/api/users/otp/verify", otpVerifyLimiter);
 app.post("/api/food-donation", donationLimiter);
 app.post("/api/feedback", feedbackLimiter);
 
@@ -161,9 +174,22 @@ app.use(async (req, res, next) => {
   }
 });
 
-app.get("/health/ready", (_req, res) => {
-  const ready = mongoose.connection.readyState === 1;
-  return res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "not_ready" });
+app.get("/health/ready", async (_req, res) => {
+  const databaseReady = mongoose.connection.readyState === 1;
+  const redisReady = await rateLimitRedis.ping().then(() => true).catch(() => false);
+  const ready = databaseReady && redisReady;
+  return res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "not_ready", checks: { database: databaseReady, redis: redisReady } });
+});
+
+app.get("/health/worker", async (_req, res) => {
+  try {
+    const rawHeartbeat = await rateLimitRedis.get("feeding-futures:worker:email:heartbeat");
+    const [otp, notifications] = await Promise.all([otpEmailQueue.getJobCounts(), notificationEmailQueue.getJobCounts()]);
+    const heartbeat = rawHeartbeat ? JSON.parse(rawHeartbeat) : null;
+    return res.json({ workerActive: Boolean(heartbeat), smtpReady: Boolean(heartbeat?.smtpReady), queues: { otp, notifications } });
+  } catch {
+    return res.status(503).json({ workerActive: false, message: "Worker status unavailable" });
+  }
 });
 
 app.use("/api/users", userRoutes);
@@ -188,9 +214,16 @@ app.use((error, req, res, _next) => {
 const PORT = process.env.PORT || 5000;
 
 if (process.env.VERCEL !== "1") {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
   });
+  const shutdown = async (signal) => {
+    console.log(JSON.stringify({ level: "info", event: "api_shutdown", signal }));
+    server.close();
+    await Promise.allSettled([closeQueues(), rateLimitRedis.quit()]);
+  };
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 export default app;

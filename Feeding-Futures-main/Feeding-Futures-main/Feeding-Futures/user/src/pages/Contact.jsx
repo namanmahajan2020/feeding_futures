@@ -56,6 +56,8 @@ const accordionData = [
         <img
           src="img/mobile.jpg"
           alt="mobile instruction"
+          loading="lazy"
+          decoding="async"
           className="mt-2 w-full rounded bg-green-50"
         />
       </>

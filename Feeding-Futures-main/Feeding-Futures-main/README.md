@@ -335,3 +335,7 @@ https://github.com/namanmahajan2020
 
 
 > **"Technology should not only scale businesses — it should scale compassion."**
+
+## OTP and email worker setup
+
+See [Feeding-Futures/OTP_EMAIL_SETUP.md](Feeding-Futures/OTP_EMAIL_SETUP.md) for local Redis/Mailpit setup, Brevo SMTP configuration, API routes, worker startup, and deployment notes.

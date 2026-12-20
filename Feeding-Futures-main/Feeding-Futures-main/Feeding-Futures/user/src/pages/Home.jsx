@@ -337,6 +337,8 @@ const Home = () => {
               <img
                 src={work.img}
                 alt={work.alt}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-56 object-cover transition-transform duration-500 hover:scale-105 sm:h-64"
               />
               <div className="p-4 sm:p-6">

@@ -20,6 +20,8 @@ export const signupSchema = z.object({
   gender: z.string().trim().min(1).max(40),
   location: z.string().trim().min(1).max(120),
 });
+export const otpRequestSchema = z.object({ email: z.string().trim().email().max(254), purpose: z.enum(["email-verification", "login"]) });
+export const otpVerifySchema = otpRequestSchema.extend({ otp: z.string().regex(/^\d{6}$/, "Enter the six-digit code") });
 export const donationSchema = z.object({
   foodname: z.string().trim().min(1).max(120), meal: z.enum(["veg", "Non-veg"]),
   category: z.enum(["raw-food", "cooked-food", "packed-food"]), quantity: z.string().trim().min(1).max(80),

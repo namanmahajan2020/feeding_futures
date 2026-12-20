@@ -67,6 +67,8 @@ const About = () => {
           <img
             src="img/community.webp"
             alt="Community sharing food"
+            loading="lazy"
+            decoding="async"
             className="w-full rounded-3xl shadow-lg transition-transform duration-500 hover:scale-105"
           />
           <p className="mx-auto mt-6 max-w-3xl text-center text-base leading-7 text-gray-700 sm:mt-8 sm:text-lg md:mt-10 md:text-xl">

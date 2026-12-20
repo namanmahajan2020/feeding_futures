@@ -4,6 +4,7 @@ import FoodDonation from "../models/foodDonation.js";
 import User from "../models/User.js";
 import DeliveryPartner from "../models/delivery.js";
 import Feedback from "../models/feedback.js";
+import OtpChallenge from "../models/OtpChallenge.js";
 
 dotenv.config();
 
@@ -23,6 +24,7 @@ try {
     DeliveryPartner.createIndexes(),
     FoodDonation.createIndexes(),
     Feedback.createIndexes(),
+    OtpChallenge.createIndexes(),
   ]);
   console.log("Application indexes are ready");
 } finally {
