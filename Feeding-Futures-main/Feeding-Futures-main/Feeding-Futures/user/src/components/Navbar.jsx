@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 const navItems = [
   { to: "/", label: "Home" },
@@ -11,7 +11,6 @@ const navItems = [
 const Navbar = () => {
   const [navActive, setNavActive] = useState(false);
   const [userEmail, setUserEmail] = useState(localStorage.getItem("email"));
-  const navigate = useNavigate();
   const location = useLocation();
   const isLoggedIn = !!userEmail;
   const currentPath = location.pathname;
@@ -28,7 +27,7 @@ const Navbar = () => {
     return () => {
       window.removeEventListener("storage", checkLoginStatus);
     };
-  }, [userEmail, navigate]);
+  }, [location.pathname]);
 
   useEffect(() => {
     setNavActive(false);

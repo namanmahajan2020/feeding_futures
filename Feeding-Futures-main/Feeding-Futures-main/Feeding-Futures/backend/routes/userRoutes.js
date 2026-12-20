@@ -1,10 +1,10 @@
 import express from "express";
-import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import OtpChallenge from "../models/OtpChallenge.js";
 import { signToken } from "../middleware/auth.js";
 import { issueOtp, verifyOtp } from "../services/otp.js";
 import { completeEmailVerification } from "../services/emailVerification.js";
+import { beginUserLogin } from "../services/userLogin.js";
 import { loginSchema, otpRequestSchema, otpVerifySchema, signupSchema, validateBody } from "../middleware/validation.js";
 
 const router = express.Router();
@@ -18,26 +18,26 @@ router.post("/signup", validateBody(signupSchema), async (req, res) => {
     if (!user) {
       user = await User.create({ name, email, password, gender, location, emailVerified: false });
     } else if (user.emailVerified) {
-      return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
+      return res.status(409).json({ message: "Unable to start registration. Please review your details or try signing in." });
     }
     await issueOtp({ user, purpose: "email-verification", requestId: req.requestId });
     return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
   } catch (error) {
-    if (error?.code === 11000) return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
+    if (error?.code === 11000) {
+      const existing = await User.findOne({ email });
+      if (existing && !existing.emailVerified) {
+        await issueOtp({ user: existing, purpose: "email-verification", requestId: req.requestId });
+        return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
+      }
+      return res.status(409).json({ message: "Unable to start registration. Please review your details or try signing in." });
+    }
     throw error;
   }
 });
 
 router.post("/login", validateBody(loginSchema), async (req, res) => {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email });
-  const passwordMatches = user
-    ? await bcrypt.compare(password, user.password)
-    : await bcrypt.compare(password, "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy").catch(() => false);
-  if (!user || !passwordMatches) return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "login" });
-  const purpose = user.emailVerified ? "login" : "email-verification";
-  await issueOtp({ user, purpose, requestId: req.requestId });
-  return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose });
+  const result = await beginUserLogin({ ...req.body, requestId: req.requestId });
+  return res.status(result.status).json(result.body);
 });
 
 router.post("/otp/resend", validateBody(otpRequestSchema), async (req, res) => {
@@ -75,7 +75,13 @@ router.post("/otp/verify", validateBody(otpVerifySchema), async (req, res) => {
   if (purpose === "email-verification") {
     const completion = await completeEmailVerification({ userId: user._id, challengeId: result.challengeId, requestId: req.requestId });
     if (!completion.ok) return res.status(409).json({ message: "Email verification could not be completed. Please retry." });
-    return res.json({ verified: true, nextStep: "sign-in", message: "Email verified. Please sign in." });
+    const verifiedUser = completion.user;
+    return res.json({
+      message: "Email verified",
+      verified: true,
+      token: signToken({ id: verifiedUser._id, email: verifiedUser.email, role: "user" }),
+      user: publicUser(verifiedUser),
+    });
   }
   const refreshed = await User.findById(user._id).lean();
   if (!refreshed?.emailVerified) return res.status(409).json({ message: "Your email is not verified. Please verify it before signing in." });

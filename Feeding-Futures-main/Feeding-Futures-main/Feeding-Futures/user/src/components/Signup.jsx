@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { parseOtpVerificationResponse } from "../utils/otpVerificationResponse.js";
+import { completeOtpAuthentication, requestOtpChallenge, requestOtpResend } from "../utils/otpVerificationResponse.js";
 
 const inputClassName =
   "w-full rounded-2xl border border-emerald-200 bg-[#f4fbf6] px-4 py-3 text-sm text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.06)] outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 sm:py-3.5";
@@ -173,18 +173,20 @@ const AuthForm = () => {
     setIsProcessing(true);
     setError("");
     setSuccess("");
+    setOtpPurpose("");
+    setOtp("");
 
     try {
       const url = isSignup
         ? `${import.meta.env.VITE_API_BASE_URL}/api/users/signup`
         : `${import.meta.env.VITE_API_BASE_URL}/api/users/login`;
 
-      const res = await axios.post(url, formData);
-      setOtpPurpose(res.data.purpose || (isSignup ? "email-verification" : "login"));
+      const challenge = await requestOtpChallenge(() => axios.post(url, formData));
+      setOtpPurpose(challenge.purpose);
       setResendSeconds(60);
-      setSuccess(res.data.message || "If eligible, a code will be emailed when the request is accepted. Check your inbox or wait before requesting another code.");
+      setSuccess(challenge.message);
     } catch (err) {
-      setError(err.response?.data?.message || "Something went wrong");
+      setError(err.message || "Unable to connect to the server. Please try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -201,21 +203,7 @@ const AuthForm = () => {
         purpose: otpPurpose,
         otp,
       });
-      const outcome = parseOtpVerificationResponse(response.data, otpPurpose);
-      if (outcome.type === "sign-in") {
-        setOtpPurpose("");
-        setOtp("");
-        setIsSignup(false);
-        setResendSeconds(0);
-        setSuccess(outcome.message);
-      } else {
-        sessionStorage.setItem("authToken", outcome.token);
-        localStorage.setItem("name", outcome.user.name);
-        localStorage.setItem("email", outcome.user.email);
-        localStorage.setItem("gender", outcome.user.gender || "");
-        localStorage.setItem("location", outcome.user.location || "");
-        navigate("/");
-      }
+      completeOtpAuthentication({ data: response.data, status: response.status, purpose: otpPurpose, sessionStorage, localStorage, navigate });
     } catch (err) {
       setError(err.response?.data?.message || err.message || "Could not verify the code. Please try again.");
     } finally {
@@ -228,11 +216,11 @@ const AuthForm = () => {
     setIsProcessing(true);
     setError("");
     try {
-      const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose });
+      const response = await requestOtpResend(() => axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose }));
       setResendSeconds(60);
-      setSuccess(response.data.message || "If eligible, a code will be emailed when the request is accepted. Check your inbox or wait before requesting another code.");
+      setSuccess(response.message);
     } catch (err) {
-      setError(err.response?.data?.message || "Could not request another code.");
+      setError(err.message || "Could not request another code.");
     } finally {
       setIsProcessing(false);
     }

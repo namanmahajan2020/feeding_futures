@@ -8,6 +8,7 @@ import { RedisStore } from "rate-limit-redis";
 import { createHash, randomUUID } from "node:crypto";
 import { createRateLimitRedisConnection } from "./config/redis.js";
 import { closeQueues, notificationEmailQueue, otpEmailQueue } from "./queues/emailQueues.js";
+import { createRedisJsonCache } from "./middleware/redisJsonCache.js";
 
 import userRoutes from "./routes/userRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
@@ -22,12 +23,16 @@ const rateLimitRedis = createRateLimitRedisConnection();
 app.use((req, res, next) => {
   req.requestId = randomUUID();
   res.setHeader("X-Request-ID", req.requestId);
+  if (process.env.API_INSTANCE_ID) {
+    res.setHeader("X-API-Instance", process.env.API_INSTANCE_ID);
+  }
   const startedAt = Date.now();
   res.on("finish", () => {
     const entry = {
       level: res.statusCode >= 500 ? "error" : "info",
       event: "http_request",
       requestId: req.requestId,
+      ...(process.env.API_INSTANCE_ID ? { instanceId: process.env.API_INSTANCE_ID } : {}),
       method: req.method,
       path: req.path,
       status: res.statusCode,
@@ -124,7 +129,7 @@ const corsOptions = {
   },
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
-  exposedHeaders: ["X-Total-Count", "X-Page", "X-Page-Size", "X-Request-ID"],
+  exposedHeaders: ["X-Total-Count", "X-Page", "X-Page-Size", "X-Request-ID", "X-API-Instance", "X-Data-Cache"],
   credentials: false,
   optionsSuccessStatus: 204,
 };
@@ -195,7 +200,21 @@ app.get("/health/worker", async (_req, res) => {
 app.use("/api/users", userRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/food-donation", foodDonationRoutes);
-app.use("/api/admin", adminRoutes);
+const adminCache = {
+  users: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-users", ttlSeconds: 10 }),
+  deliveryPartners: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-delivery-partners", ttlSeconds: 10 }),
+  feedback: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-feedback", ttlSeconds: 10 }),
+  donations: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-donations", ttlSeconds: 10 }),
+};
+app.use("/api/admin", (req, res, next) => {
+  if (req.method !== "GET") return next();
+  const path = req.originalUrl.split("?", 1)[0];
+  if (path === "/api/admin/users") return adminCache.users(req, res, next);
+  if (path === "/api/admin/delivery-partners") return adminCache.deliveryPartners(req, res, next);
+  if (path === "/api/admin/feedback") return adminCache.feedback(req, res, next);
+  if (path === "/api/admin/donations") return adminCache.donations(req, res, next);
+  return next();
+}, adminRoutes);
 app.use("/api/delivery", deliveryRoutes);
 
 app.get("/", (req, res) => {

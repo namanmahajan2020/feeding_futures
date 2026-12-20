@@ -31,6 +31,13 @@ export async function issueOtp({ user, purpose, requestId }) {
     log("otp_job_queued", { requestId, challengeId: String(challenge._id), jobId: `otp-${challenge.id}`, purpose });
   } catch (error) {
     if (error?.code === 11000) return { cooldown: true };
+    if (challenge) {
+      await OtpChallenge.updateOne(
+        { _id: challenge._id, consumedAt: null },
+        { $set: { consumedAt: new Date() } }
+      ).catch(() => undefined);
+      console.error(JSON.stringify({ level: "error", event: "otp_queue_failed_challenge_invalidated", requestId, challengeId: String(challenge._id), purpose, errorName: error?.name || "Error" }));
+    }
     throw error;
   }
   return { queued: true, expiresAt };

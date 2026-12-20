@@ -127,6 +127,36 @@ test("resend followed by verification accepts the newly queued OTP", async (t) =
   assert.deepEqual(result, { ok: true, challengeId: "challenge-after-resend" });
 });
 
+test("OTP queue failure invalidates the persisted challenge so retries can issue a new code", async (t) => {
+  const original = {
+    findOne: OtpChallenge.findOne,
+    updateMany: OtpChallenge.updateMany,
+    create: OtpChallenge.create,
+    updateOne: OtpChallenge.updateOne,
+    queueAdd: otpEmailQueue.add,
+  };
+  t.after(() => {
+    OtpChallenge.findOne = original.findOne;
+    OtpChallenge.updateMany = original.updateMany;
+    OtpChallenge.create = original.create;
+    OtpChallenge.updateOne = original.updateOne;
+    otpEmailQueue.add = original.queueAdd;
+  });
+  OtpChallenge.findOne = () => ({ sort() { return this; }, lean: async () => null });
+  OtpChallenge.updateMany = async () => ({ modifiedCount: 0 });
+  OtpChallenge.create = async (data) => ({ ...data, _id: "challenge-queue-failure", id: "challenge-queue-failure" });
+  let invalidated;
+  OtpChallenge.updateOne = async (filter, update) => { invalidated = { filter, update }; return { modifiedCount: 1 }; };
+  otpEmailQueue.add = async () => { throw new Error("Redis unavailable"); };
+
+  const originalError = console.error;
+  console.error = () => {};
+  t.after(() => { console.error = originalError; });
+  await assert.rejects(issueOtp({ user: { _id: "user-1", email: "test@example.test", name: "Test" }, purpose: "email-verification" }), /Redis unavailable/);
+  assert.equal(String(invalidated.filter._id), "challenge-queue-failure");
+  assert.ok(invalidated.update.$set.consumedAt instanceof Date);
+});
+
 test("confirmation enqueue failure does not undo successful account verification", async (t) => {
   const verifiedUser = { _id: "user-1", id: "user-1", emailVerified: true, name: "Test User", email: "test@example.test" };
   const userModel = { findOneAndUpdate: () => ({ lean: async () => verifiedUser }) };
