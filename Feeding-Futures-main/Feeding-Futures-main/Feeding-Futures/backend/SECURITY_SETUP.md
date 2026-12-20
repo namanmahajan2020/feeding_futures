@@ -27,6 +27,10 @@ User and delivery login return eight-hour signed bearer tokens, held in `session
 
 The current limiter uses its in-process memory store, which is suitable for the current single-instance deployment. If the API is run across multiple instances, use a shared store such as Redis so clients cannot get a separate quota on each instance.
 
+## Monitoring and CI
+
+`/health/live` checks that the process can respond, and `/health/ready` checks the MongoDB connection for Render readiness. The API emits one JSON request log per response with a request ID, method, path, status, and duration; it does not log request bodies or credentials. GitHub Actions runs frontend lint/build checks and backend syntax/dependency checks on pushes to `main` and pull requests. Vercel and Render deployments still need to be connected to the repository and configured in their provider dashboards.
+
 ## Request and data validation
 
 New account passwords must be at least 8 characters and no more than 72 UTF-8 bytes (bcrypt's effective input limit). Existing account login continues to accept existing password lengths. Donation creation takes donor name and email from the authenticated account, and status/rating changes are validated and authorized server-side.

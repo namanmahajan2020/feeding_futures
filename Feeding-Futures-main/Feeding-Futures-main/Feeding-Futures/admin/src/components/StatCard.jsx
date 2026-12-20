@@ -27,7 +27,7 @@ const StatCard = ({ icon: Icon, title, value, isDarkMode, color }) => {
           }`}
         >
           {/* Render the icon component passed as a prop */}
-          <Icon className="w-7 h-7" />
+          {React.createElement(Icon, { className: "w-7 h-7" })}
         </div> 
          <h3
           className={`text-sm font-semibold uppercase ${

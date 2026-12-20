@@ -53,7 +53,7 @@ const About = () => {
                 key={title}
                 className="flex items-start gap-3 rounded-xl bg-green-100 p-4 shadow-md transition hover:shadow-xl sm:gap-4 sm:p-6"
               >
-                <Icon className="mt-1 text-2xl text-green-600 sm:text-3xl" />
+                {React.createElement(Icon, { className: "mt-1 text-2xl text-green-600 sm:text-3xl" })}
                 <div>
                   <h3 className="text-lg font-semibold text-green-800">{title}</h3>
                   <p className="mt-1 text-sm text-gray-700">{text}</p>

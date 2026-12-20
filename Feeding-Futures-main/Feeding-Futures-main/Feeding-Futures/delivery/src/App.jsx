@@ -23,7 +23,7 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     try {
       return Boolean(sessionStorage.getItem("authToken"));
-    } catch (e) {
+    } catch {
       return false;
     }
   });

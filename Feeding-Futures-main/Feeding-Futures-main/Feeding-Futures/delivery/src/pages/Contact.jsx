@@ -249,7 +249,7 @@ function Contact() {
                 className="flex items-start gap-3 rounded-xl bg-sky-50 px-4 py-3 transition hover:bg-sky-100"
               >
                 <span className="mt-0.5 rounded-full bg-white p-2 text-sky-600 shadow-sm">
-                  <Icon className="h-4 w-4" />
+                  {React.createElement(Icon, { className: "h-4 w-4" })}
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-sky-700">
