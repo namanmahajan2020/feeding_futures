@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "check": "node --check server.js && node --check middleware/auth.js && node --check middleware/validation.js && node --check routes/userRoutes.js && node --check routes/deliveryRoutes.js && node --check routes/foodDonationRoutes.js && node --check routes/adminRoutes.js && node --check routes/feedbackRoutes.js && node --check models/User.js && node --check models/delivery.js && node --check models/foodDonation.js && node --check models/feedback.js && node --check utils/pagination.js && node --check scripts/ensureIndexes.js",
     "ensure:indexes": "node scripts/ensureIndexes.js"
   },
   "type": "module",

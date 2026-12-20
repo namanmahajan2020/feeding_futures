@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
+import { randomUUID } from "node:crypto";
 
 import userRoutes from "./routes/userRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
@@ -15,6 +16,25 @@ dotenv.config();
 
 const app = express();
 app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
+
+app.use((req, res, next) => {
+  req.requestId = randomUUID();
+  res.setHeader("X-Request-ID", req.requestId);
+  const startedAt = Date.now();
+  res.on("finish", () => {
+    const entry = {
+      level: res.statusCode >= 500 ? "error" : "info",
+      event: "http_request",
+      requestId: req.requestId,
+      method: req.method,
+      path: req.path,
+      status: res.statusCode,
+      durationMs: Date.now() - startedAt,
+    };
+    console.log(JSON.stringify(entry));
+  });
+  next();
+});
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "http://localhost:5173",
@@ -56,7 +76,7 @@ const connectDb = async () => {
     mongooseCache.promise = mongoose
       .connect(process.env.MONGO_URI)
       .then((mongooseInstance) => {
-        console.log("MongoDB connected");
+        console.log(JSON.stringify({ level: "info", event: "database_connected" }));
         return mongooseInstance;
       })
       .catch((error) => {
@@ -102,6 +122,7 @@ const corsOptions = {
   },
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
+  exposedHeaders: ["X-Total-Count", "X-Page", "X-Page-Size", "X-Request-ID"],
   credentials: false,
   optionsSuccessStatus: 204,
 };
@@ -128,14 +149,21 @@ app.use(["/api/users/login", "/api/users/signup", "/api/delivery/login", "/api/d
 app.post("/api/food-donation", donationLimiter);
 app.post("/api/feedback", feedbackLimiter);
 
+app.get("/health/live", (_req, res) => res.status(200).json({ status: "alive" }));
+
 app.use(async (req, res, next) => {
   try {
     await connectDb();
     return next();
   } catch (error) {
-    console.error("MongoDB connection error:", error);
-    return res.status(500).json({ message: "Database connection failed" });
+    console.error(JSON.stringify({ level: "error", event: "database_connection_failed", requestId: req.requestId, errorName: error?.name || "Error" }));
+    return res.status(503).json({ message: "Service temporarily unavailable", requestId: req.requestId });
   }
+});
+
+app.get("/health/ready", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  return res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "not_ready" });
 });
 
 app.use("/api/users", userRoutes);
@@ -148,11 +176,13 @@ app.get("/", (req, res) => {
   res.send("Feeding Futures backend is running.");
 });
 
-app.use((error, _req, res, _next) => {
+app.use((req, res) => res.status(404).json({ message: "Route not found", requestId: req.requestId }));
+
+app.use((error, req, res, _next) => {
   if (error?.type === "entity.too.large") return res.status(413).json({ message: "Request body is too large" });
   if (error?.message === "Not allowed by CORS") return res.status(403).json({ message: "Origin is not allowed" });
-  console.error("Unhandled request error:", error);
-  return res.status(500).json({ message: "Internal server error" });
+  console.error(JSON.stringify({ level: "error", event: "request_failed", requestId: req.requestId, errorName: error?.name || "Error" }));
+  return res.status(500).json({ message: "Internal server error", requestId: req.requestId });
 });
 
 const PORT = process.env.PORT || 5000;

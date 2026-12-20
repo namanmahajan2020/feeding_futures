@@ -8,7 +8,7 @@ services:
     buildCommand: "npm install"
     startCommand: "node server.js"
     instanceType: free
-    healthCheckPath: "/"
+    healthCheckPath: "/health/ready"
     envVars:
       - key: FRONTEND_URLS
         sync: false

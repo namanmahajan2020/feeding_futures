@@ -4,6 +4,7 @@ import FoodDonation from "../models/foodDonation.js";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { donationSchema, donationStatusSchema, ratingSchema, validateBody } from "../middleware/validation.js";
+import { findPage, getPagination, setPaginationHeaders } from "../utils/pagination.js";
 
 const router = express.Router();
 router.use(requireAuth("user", "delivery", "admin"));
@@ -40,18 +41,27 @@ router.post("/", requireAuth("user"), validateBody(donationSchema), async (req, 
 });
 
 router.get("/mine", requireAuth("user"), async (req, res) => {
-  return res.json(await FoodDonation.find({ email: req.auth.email }).sort({ createdAt: -1 }).limit(100).lean());
+  const pagination = getPagination(req, { defaultLimit: 100, maxLimit: 200 });
+  const result = await findPage(FoodDonation, { email: req.auth.email }, pagination, { createdAt: -1 });
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
 });
 
 router.post("/get", requireAuth("user"), async (req, res) => {
-  return res.json(await FoodDonation.find({ email: req.auth.email }).sort({ createdAt: -1 }).limit(100).lean());
+  const pagination = getPagination(req, { defaultLimit: 100, maxLimit: 200 });
+  const result = await findPage(FoodDonation, { email: req.auth.email }, pagination, { createdAt: -1 });
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
 });
 
 router.get("/", async (req, res) => {
   const filter = req.auth.role === "delivery"
     ? { $or: [{ status: "Pending", deliveryPartner: "" }, { deliveryPartner: req.auth.email }] }
     : {};
-  return res.json(await FoodDonation.find(filter).sort({ createdAt: -1 }).limit(200).lean());
+  const pagination = getPagination(req, { defaultLimit: 200, maxLimit: 500 });
+  const result = await findPage(FoodDonation, filter, pagination, { createdAt: -1 });
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
 });
 
 router.put("/:id/status", requireAuth("delivery"), validateBody(donationStatusSchema), async (req, res) => {

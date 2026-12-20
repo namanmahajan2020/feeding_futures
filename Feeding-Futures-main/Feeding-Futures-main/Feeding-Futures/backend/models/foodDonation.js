@@ -29,6 +29,8 @@ const foodDonationSchema = new mongoose.Schema({
 
 foodDonationSchema.index({ email: 1, createdAt: -1 });
 foodDonationSchema.index({ status: 1, deliveryPartner: 1, createdAt: -1 });
+foodDonationSchema.index({ deliveryPartner: 1, createdAt: -1 });
+foodDonationSchema.index({ createdAt: -1 });
 foodDonationSchema.index(
   { email: 1, idempotencyKey: 1 },
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }

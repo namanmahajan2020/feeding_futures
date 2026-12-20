@@ -33,7 +33,11 @@ New account passwords must be at least 8 characters and no more than 72 UTF-8 by
 
 ## Donation workflow reliability
 
-Donation creation accepts an optional `Idempotency-Key`; the user app reuses the key for retries so a timed-out response does not create a second donation. Before rollout, run `npm run ensure:indexes` from the backend directory so MongoDB has the unique partial index that protects concurrent retries. Delivery status updates use atomic compare-and-update behavior, record each status change in `statusHistory`, and return the existing record for a retry of an already completed transition.
+Donation creation accepts an optional `Idempotency-Key`; the user app reuses the key for retries so a timed-out response does not create a second donation. Before rollout, run `npm run ensure:indexes` from the backend directory so MongoDB has the indexes used for idempotency, donor history, role dashboards, and account lookup. Delivery status updates use atomic compare-and-update behavior, record each status change in `statusHistory`, and return the existing record for a retry of an already completed transition.
+
+## MongoDB query behavior
+
+Donation, admin, and donor-history list endpoints accept `page` and `limit` query parameters and return arrays as before. Pagination metadata is exposed through `X-Total-Count`, `X-Page`, and `X-Page-Size` response headers. Limits are capped per endpoint to keep large reads bounded.
 
 ## Rollout notes
 

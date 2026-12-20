@@ -6,6 +6,7 @@ import FoodDonation from "../models/foodDonation.js";
 import DeliveryPartner from "../models/delivery.js";
 import { signToken } from "../middleware/auth.js";
 import { loginSchema, validateBody } from "../middleware/validation.js";
+import { findPage, getPagination, setPaginationHeaders } from "../utils/pagination.js";
 
 const router = express.Router();
 
@@ -24,15 +25,29 @@ router.post("/login", validateBody(loginSchema), async (req, res) => {
 });
 
 // These read-only dashboard endpoints are intentionally public for the university demo.
-router.get("/users", async (_req, res) => {
-  const users = await User.find().select("-password").sort({ createdAt: -1 }).limit(500).lean();
-  return res.json(users);
+router.get("/users", async (req, res) => {
+  const pagination = getPagination(req, { defaultLimit: 500 });
+  const result = await findPage(User, {}, pagination, { createdAt: -1 }, "-password");
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
 });
-router.get("/delivery-partners", async (_req, res) => {
-  const partners = await DeliveryPartner.find().select("-password").sort({ createdAt: -1 }).limit(500).lean();
-  return res.json(partners);
+router.get("/delivery-partners", async (req, res) => {
+  const pagination = getPagination(req, { defaultLimit: 500 });
+  const result = await findPage(DeliveryPartner, {}, pagination, { createdAt: -1 }, "-password");
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
 });
-router.get("/feedback", async (_req, res) => res.json(await Feedback.find().sort({ createdAt: -1 }).limit(500).lean()));
-router.get("/donations", async (_req, res) => res.json(await FoodDonation.find().sort({ createdAt: -1 }).limit(500).lean()));
+router.get("/feedback", async (req, res) => {
+  const pagination = getPagination(req, { defaultLimit: 500 });
+  const result = await findPage(Feedback, {}, pagination, { createdAt: -1 });
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
+});
+router.get("/donations", async (req, res) => {
+  const pagination = getPagination(req, { defaultLimit: 500 });
+  const result = await findPage(FoodDonation, {}, pagination, { createdAt: -1 });
+  setPaginationHeaders(res, pagination, result.total);
+  return res.json(result.data);
+});
 
 export default router;
