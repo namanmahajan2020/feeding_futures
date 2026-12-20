@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { parseOtpVerificationResponse } from "../utils/otpVerificationResponse.js";
 
 const inputClassName =
   "w-full rounded-2xl border border-emerald-200 bg-[#f4fbf6] px-4 py-3 text-sm text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.06)] outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-100 sm:py-3.5";
@@ -200,15 +201,23 @@ const AuthForm = () => {
         purpose: otpPurpose,
         otp,
       });
-      const { token, user } = response.data;
-      sessionStorage.setItem("authToken", token);
-      localStorage.setItem("name", user.name);
-      localStorage.setItem("email", user.email);
-      localStorage.setItem("gender", user.gender || "");
-      localStorage.setItem("location", user.location || "");
-      navigate("/");
+      const outcome = parseOtpVerificationResponse(response.data, otpPurpose);
+      if (outcome.type === "sign-in") {
+        setOtpPurpose("");
+        setOtp("");
+        setIsSignup(false);
+        setResendSeconds(0);
+        setSuccess(outcome.message);
+      } else {
+        sessionStorage.setItem("authToken", outcome.token);
+        localStorage.setItem("name", outcome.user.name);
+        localStorage.setItem("email", outcome.user.email);
+        localStorage.setItem("gender", outcome.user.gender || "");
+        localStorage.setItem("location", outcome.user.location || "");
+        navigate("/");
+      }
     } catch (err) {
-      setError(err.response?.data?.message || "Could not verify the code. Please try again.");
+      setError(err.response?.data?.message || err.message || "Could not verify the code. Please try again.");
     } finally {
       setIsProcessing(false);
     }
@@ -246,7 +255,7 @@ const AuthForm = () => {
           <button type="button" onClick={handleResendOtp} disabled={isProcessing || resendSeconds > 0} className="mt-4 w-full rounded-xl border border-emerald-200 px-5 py-3 font-semibold text-emerald-800 disabled:opacity-50">
             {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code"}
           </button>
-          <button type="button" onClick={() => { setOtpPurpose(""); setOtp(""); setError(""); }} className="mt-3 w-full py-2 text-sm text-slate-600">Back to sign in</button>
+          <button type="button" onClick={() => { setOtpPurpose(""); setOtp(""); setError(""); setSuccess(""); setIsSignup(false); setResendSeconds(0); }} className="mt-3 w-full py-2 text-sm text-slate-600">Back to sign in</button>
         </div>
       </section>
     );

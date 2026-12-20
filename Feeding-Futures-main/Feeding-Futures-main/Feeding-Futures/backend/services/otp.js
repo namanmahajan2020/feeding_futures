@@ -36,14 +36,32 @@ export async function issueOtp({ user, purpose, requestId }) {
   return { queued: true, expiresAt };
 }
 
-export async function verifyOtp({ userId, purpose, otp }) {
+export async function verifyOtp({ userId, purpose, otp, requestId }) {
   const now = new Date();
   const challenge = await OtpChallenge.findOne({ userId, purpose, consumedAt: null, expiresAt: { $gt: now }, attempts: { $lt: MAX_ATTEMPTS } }).sort({ createdAt: -1 }).select("+otpHash");
-  if (!challenge) return { ok: false, reason: "invalid" };
+  if (!challenge) {
+    const latest = await OtpChallenge.findOne({ userId, purpose }).sort({ createdAt: -1 }).select("+otpHash");
+    if (latest?.consumedAt) {
+      console.warn(JSON.stringify({ level: "warn", event: "otp_verification_rejected", requestId, challengeId: String(latest._id), reason: "used", purpose }));
+      return { ok: false, reason: "used" };
+    }
+    if (latest?.expiresAt && latest.expiresAt <= now) {
+      console.warn(JSON.stringify({ level: "warn", event: "otp_verification_rejected", requestId, challengeId: String(latest._id), reason: "expired", purpose }));
+      return { ok: false, reason: "expired" };
+    }
+    if (latest && latest.attempts >= MAX_ATTEMPTS) {
+      console.warn(JSON.stringify({ level: "warn", event: "otp_verification_rejected", requestId, challengeId: String(latest._id), reason: "attempts-exhausted", purpose }));
+      return { ok: false, reason: "attempts-exhausted" };
+    }
+    return { ok: false, reason: "invalid" };
+  }
   if (!matchesOtp(otp, challenge.otpHash)) {
     await OtpChallenge.updateOne({ _id: challenge._id, consumedAt: null, attempts: { $lt: MAX_ATTEMPTS } }, { $inc: { attempts: 1 } });
+    console.warn(JSON.stringify({ level: "warn", event: "otp_verification_rejected", requestId, challengeId: String(challenge._id), reason: "invalid", purpose }));
     return { ok: false, reason: "invalid" };
   }
   const consumed = await OtpChallenge.findOneAndUpdate({ _id: challenge._id, otpHash: challenge.otpHash, consumedAt: null, expiresAt: { $gt: now }, attempts: { $lt: MAX_ATTEMPTS } }, { $set: { consumedAt: now } }, { new: true });
-  return consumed ? { ok: true } : { ok: false, reason: "invalid" };
+  if (!consumed) return { ok: false, reason: "used" };
+  console.log(JSON.stringify({ level: "info", event: "otp_verified_and_consumed", requestId, challengeId: String(challenge._id), purpose }));
+  return { ok: true, challengeId: String(challenge._id) };
 }
