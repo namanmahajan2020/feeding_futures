@@ -1,0 +1,20 @@
+
+> backend@1.0.0 start
+> node server.js
+
+Server running at http://localhost:5000
+{"level":"info","event":"http_request","requestId":"db76a3f1-7f14-44ae-ba36-b1ef2ca6b20d","method":"GET","path":"/health/live","status":200,"durationMs":8}
+{"level":"info","event":"database_connected"}
+{"level":"info","event":"http_request","requestId":"34187eae-ebc6-4ebd-a193-fdcb7ce6dc9a","method":"GET","path":"/health/ready","status":200,"durationMs":2009}
+{"level":"info","event":"http_request","requestId":"2d6d8c95-e916-4d27-bc45-3c8ffea5bb4c","method":"GET","path":"/health/worker","status":200,"durationMs":5}
+{"level":"info","event":"http_request","requestId":"b829a7b8-a8a4-4fd1-8bb6-514dbe2c87f9","method":"POST","path":"/otp/verify","status":400,"durationMs":31}
+{"level":"info","event":"http_request","requestId":"18a3f42c-9e69-4a3e-b5f2-17c30c727ce3","method":"GET","path":"/health/worker","status":200,"durationMs":4}
+{"level":"info","event":"http_request","requestId":"6e785121-6f68-41b4-a555-25b7d69a8111","method":"OPTIONS","path":"/api/users/login","status":204,"durationMs":2}
+{"level":"info","event":"http_request","requestId":"724ad771-840b-46a8-bd12-3c439232114d","method":"POST","path":"/login","status":202,"durationMs":445}
+{"level":"info","event":"http_request","requestId":"6e68d015-e061-4115-a140-39b8e3d1548f","method":"GET","path":"/health/worker","status":200,"durationMs":6}
+{"level":"info","event":"http_request","requestId":"8dbda687-a363-4f05-ae0c-5090e5e03b09","method":"OPTIONS","path":"/api/users/login","status":204,"durationMs":1}
+{"level":"info","event":"http_request","requestId":"dc81ca5a-720c-42c8-84f2-95fe8515e92d","method":"POST","path":"/login","status":202,"durationMs":617}
+{"level":"info","event":"http_request","requestId":"04416cf6-e721-4449-8924-fe83cc07c4ca","method":"POST","path":"/otp/verify","status":400,"durationMs":10}
+{"level":"info","event":"http_request","requestId":"6d3a9d85-8dcd-4ac4-a9bd-34b5f7d4006b","method":"POST","path":"/otp/resend","status":400,"durationMs":8}
+{"level":"info","event":"http_request","requestId":"59a9a9b4-4faa-438d-a3a0-3fed845bef0c","method":"GET","path":"/health/ready","status":200,"durationMs":4}
+{"level":"info","event":"http_request","requestId":"20e8305f-2e47-4be1-b509-c19e14ff57a3","method":"GET","path":"/health/worker","status":200,"durationMs":8}

@@ -15,13 +15,31 @@ await mongoose.connect(process.env.MONGO_URI);
 const otpConnection = createBullRedisConnection();
 const notificationConnection = createBullRedisConnection();
 const otpWorker = new Worker(QUEUE_NAMES.otp, async (job) => {
+  console.log(JSON.stringify({ level: "info", event: "email_job_received", queue: "otp", jobId: job.id, requestId: job.data.requestId }));
   const message = renderOtpEmail({ ...job.data, otp: decryptOtp(job.data.encryptedOtp) });
-  return sendEmail({ to: job.data.email, ...message });
+  console.log(JSON.stringify({ level: "info", event: "email_sending_started", queue: "otp", jobId: job.id, requestId: job.data.requestId }));
+  try {
+    const result = await sendEmail({ to: job.data.email, ...message });
+    console.log(JSON.stringify({ level: "info", event: "email_sending_succeeded", queue: "otp", jobId: job.id, requestId: job.data.requestId, messageId: result.messageId }));
+    return result;
+  } catch (error) {
+    console.error(JSON.stringify({ level: "error", event: "email_sending_failed", queue: "otp", jobId: job.id, requestId: job.data.requestId, errorName: error?.name || "Error" }));
+    throw error;
+  }
 }, { connection: otpConnection, concurrency: Number(process.env.OTP_WORKER_CONCURRENCY || 4) });
 
 const notificationWorker = new Worker(QUEUE_NAMES.notifications, async (job) => {
+  console.log(JSON.stringify({ level: "info", event: "email_job_received", queue: "notifications", jobId: job.id }));
   const message = job.name === "welcome-confirmation" ? renderWelcomeEmail(job.data) : renderDonationEmail(job.data);
-  const result = await sendEmail({ to: job.data.email, ...message });
+  console.log(JSON.stringify({ level: "info", event: "email_sending_started", queue: "notifications", jobId: job.id }));
+  let result;
+  try {
+    result = await sendEmail({ to: job.data.email, ...message });
+    console.log(JSON.stringify({ level: "info", event: "email_sending_succeeded", queue: "notifications", jobId: job.id, messageId: result.messageId }));
+  } catch (error) {
+    console.error(JSON.stringify({ level: "error", event: "email_sending_failed", queue: "notifications", jobId: job.id, errorName: error?.name || "Error" }));
+    throw error;
+  }
   if (job.data.donationId && job.data.eventId) {
     await FoodDonation.updateOne(
       { _id: job.data.donationId, notificationEvents: { $elemMatch: { eventId: job.data.eventId, state: "pending" } } },
@@ -49,7 +67,10 @@ const heartbeatTimer = setInterval(() => heartbeat().catch((error) => {
 
 for (const [name, worker] of [["otp", otpWorker], ["notifications", notificationWorker]]) {
   worker.on("completed", (job) => console.log(JSON.stringify({ level: "info", event: "email_job_completed", queue: name, jobId: job.id })));
-  worker.on("failed", (job, error) => console.error(JSON.stringify({ level: "error", event: "email_job_failed", queue: name, jobId: job?.id, errorName: error?.name || "Error" })));
+  worker.on("failed", (job, error) => {
+    const permanentlyFailed = !job || job.attemptsMade >= Number(job.opts.attempts || 1);
+    console.error(JSON.stringify({ level: "error", event: permanentlyFailed ? "email_job_permanently_failed" : "email_job_retry_started", queue: name, jobId: job?.id, attemptsMade: job?.attemptsMade, errorName: error?.name || "Error" }));
+  });
   worker.on("error", (error) => console.error(JSON.stringify({ level: "error", event: "email_worker_error", queue: name, errorName: error?.name || "Error" })));
 }
 

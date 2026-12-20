@@ -179,10 +179,9 @@ const AuthForm = () => {
         : `${import.meta.env.VITE_API_BASE_URL}/api/users/login`;
 
       const res = await axios.post(url, formData);
-      setSuccess(res.data.message);
       setOtpPurpose(res.data.purpose || (isSignup ? "email-verification" : "login"));
       setResendSeconds(60);
-      setSuccess("Enter the six-digit code sent to your email. Delivery may take a short time.");
+      setSuccess(res.data.message || "If eligible, a code will be emailed when the request is accepted. Check your inbox or wait before requesting another code.");
     } catch (err) {
       setError(err.response?.data?.message || "Something went wrong");
     } finally {
@@ -220,9 +219,9 @@ const AuthForm = () => {
     setIsProcessing(true);
     setError("");
     try {
-      await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose });
+      const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose });
       setResendSeconds(60);
-      setSuccess("If the account can continue, a new code has been sent.");
+      setSuccess(response.data.message || "If eligible, a code will be emailed when the request is accepted. Check your inbox or wait before requesting another code.");
     } catch (err) {
       setError(err.response?.data?.message || "Could not request another code.");
     } finally {
@@ -236,7 +235,7 @@ const AuthForm = () => {
         <div className="mx-auto w-full max-w-xl rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-9">
           <p className="text-sm font-bold uppercase tracking-widest text-emerald-700">Email verification</p>
           <h2 className="mt-3 text-3xl font-black text-slate-900">Check your inbox</h2>
-          <p className="mt-2 text-slate-600">Enter the six-digit code sent to {formData.email}.</p>
+          <p className="mt-2 text-slate-600">Enter the six-digit code if one arrives at {formData.email}. Check your inbox and spam folder; recent requests may be delayed by the resend cooldown.</p>
           <form onSubmit={handleOtpVerify} className="mt-6 space-y-4">
             <label htmlFor="otp-code" className="block text-sm font-semibold text-slate-700">Verification code</label>
             <input id="otp-code" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required className={`${inputClassName} text-center text-2xl tracking-[0.5em]`} />

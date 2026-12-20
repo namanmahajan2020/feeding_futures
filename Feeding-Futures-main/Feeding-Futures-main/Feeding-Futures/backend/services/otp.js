@@ -2,6 +2,8 @@ import OtpChallenge from "../models/OtpChallenge.js";
 import { otpEmailQueue } from "../queues/emailQueues.js";
 import { encryptOtp, generateOtp, hashOtp, matchesOtp } from "../utils/otpCrypto.js";
 
+const log = (event, fields = {}) => console.log(JSON.stringify({ level: "info", event, ...fields }));
+
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -14,7 +16,7 @@ function addWithTimeout(queue, name, data, options) {
   ]).finally(() => clearTimeout(timer));
 }
 
-export async function issueOtp({ user, purpose }) {
+export async function issueOtp({ user, purpose, requestId }) {
   const latest = await OtpChallenge.findOne({ userId: user._id, purpose, consumedAt: null, createdAt: { $gt: new Date(Date.now() - RESEND_COOLDOWN_MS) } }).sort({ createdAt: -1 }).lean();
   if (latest) return { cooldown: true };
 
@@ -24,7 +26,9 @@ export async function issueOtp({ user, purpose }) {
   let challenge;
   try {
     challenge = await OtpChallenge.create({ userId: user._id, email: user.email, purpose, otpHash: hashOtp(otp), expiresAt, attempts: 0 });
-    await addWithTimeout(otpEmailQueue, "send-otp", { email: user.email, name: user.name, encryptedOtp: encryptOtp(otp), purpose }, { jobId: `otp-${challenge.id}`, priority: 1 });
+    log("otp_generated", { requestId, challengeId: String(challenge._id), purpose });
+    await addWithTimeout(otpEmailQueue, "send-otp", { email: user.email, name: user.name, encryptedOtp: encryptOtp(otp), purpose, requestId }, { jobId: `otp-${challenge.id}`, priority: 1 });
+    log("otp_job_queued", { requestId, challengeId: String(challenge._id), jobId: `otp-${challenge.id}`, purpose });
   } catch (error) {
     if (error?.code === 11000) return { cooldown: true };
     throw error;

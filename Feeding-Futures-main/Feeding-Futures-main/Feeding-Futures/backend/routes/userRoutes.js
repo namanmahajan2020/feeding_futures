@@ -8,7 +8,7 @@ import { loginSchema, otpRequestSchema, otpVerifySchema, signupSchema, validateB
 import { notificationEmailQueue } from "../queues/emailQueues.js";
 
 const router = express.Router();
-const genericOtpMessage = "If the account can continue, a code has been sent to the email address.";
+const genericOtpMessage = "If the account can continue, an email will be sent when a code request is accepted. Check your inbox, including spam, or wait before requesting another code.";
 const publicUser = (user) => ({ _id: user._id, name: user.name, email: user.email, gender: user.gender, location: user.location, emailVerified: true, createdAt: user.createdAt });
 
 router.post("/signup", validateBody(signupSchema), async (req, res) => {
@@ -20,7 +20,7 @@ router.post("/signup", validateBody(signupSchema), async (req, res) => {
     } else if (user.emailVerified) {
       return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
     }
-    await issueOtp({ user, purpose: "email-verification" });
+    await issueOtp({ user, purpose: "email-verification", requestId: req.requestId });
     return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
   } catch (error) {
     if (error?.code === 11000) return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
@@ -36,7 +36,7 @@ router.post("/login", validateBody(loginSchema), async (req, res) => {
     : await bcrypt.compare(password, "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy").catch(() => false);
   if (!user || !passwordMatches) return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "login" });
   const purpose = user.emailVerified ? "login" : "email-verification";
-  await issueOtp({ user, purpose });
+  await issueOtp({ user, purpose, requestId: req.requestId });
   return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose });
 });
 
@@ -45,7 +45,7 @@ router.post("/otp/resend", validateBody(otpRequestSchema), async (req, res) => {
   const allowed = user && ((req.body.purpose === "email-verification" && !user.emailVerified) || (req.body.purpose === "login" && user.emailVerified));
   if (allowed) {
     const pendingChallenge = await OtpChallenge.exists({ userId: user._id, purpose: req.body.purpose, consumedAt: null, expiresAt: { $gt: new Date() }, attempts: { $lt: 5 } });
-    if (pendingChallenge) await issueOtp({ user, purpose: req.body.purpose });
+    if (pendingChallenge) await issueOtp({ user, purpose: req.body.purpose, requestId: req.requestId });
   }
   return res.status(202).json({ message: genericOtpMessage, cooldownSeconds: 60 });
 });
