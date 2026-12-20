@@ -31,6 +31,10 @@ The current limiter uses its in-process memory store, which is suitable for the 
 
 New account passwords must be at least 8 characters and no more than 72 UTF-8 bytes (bcrypt's effective input limit). Existing account login continues to accept existing password lengths. Donation creation takes donor name and email from the authenticated account, and status/rating changes are validated and authorized server-side.
 
+## Donation workflow reliability
+
+Donation creation accepts an optional `Idempotency-Key`; the user app reuses the key for retries so a timed-out response does not create a second donation. Before rollout, run `npm run ensure:indexes` from the backend directory so MongoDB has the unique partial index that protects concurrent retries. Delivery status updates use atomic compare-and-update behavior, record each status change in `statusHistory`, and return the existing record for a retry of an already completed transition.
+
 ## Rollout notes
 
 Deploy the backend with all required environment variables before deploying frontends that expect token-protected routes. Existing API requests that previously worked without login now correctly return `401` or `403`. Verify user signup/login, delivery signup/login and status changes, admin login/dashboard, feedback submission, and donor profile before promoting the deployment. Keep a verified database backup and a previous deployment available for rollback.

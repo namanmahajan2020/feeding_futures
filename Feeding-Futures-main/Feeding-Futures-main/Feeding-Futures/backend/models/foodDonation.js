@@ -15,12 +15,24 @@ const foodDonationSchema = new mongoose.Schema({
   status: { type: String, default: "Pending", enum: ["Pending", "Collected", "Processing"] }, // ✅ must be inside schema
   rating: { type: Number, default: 0 },
   deliveryPartner: { type: String, default: "" },
+  idempotencyKey: { type: String, select: false },
+  statusHistory: [{
+    _id: false,
+    status: { type: String, enum: ["Pending", "Processing", "Collected"], required: true },
+    actorRole: { type: String, enum: ["user", "delivery", "system"], required: true },
+    actorEmail: { type: String, required: true },
+    changedAt: { type: Date, default: Date.now, required: true },
+  }],
 }, {
   timestamps: true
 });
 
 foodDonationSchema.index({ email: 1, createdAt: -1 });
 foodDonationSchema.index({ status: 1, deliveryPartner: 1, createdAt: -1 });
+foodDonationSchema.index(
+  { email: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
+);
 
 
 const FoodDonation = mongoose.model("FoodDonation", foodDonationSchema);

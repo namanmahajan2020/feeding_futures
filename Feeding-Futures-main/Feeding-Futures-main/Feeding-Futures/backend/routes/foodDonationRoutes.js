@@ -11,8 +11,32 @@ router.use(requireAuth("user", "delivery", "admin"));
 router.post("/", requireAuth("user"), validateBody(donationSchema), async (req, res) => {
   const donor = await User.findById(req.auth.sub).select("name email").lean();
   if (!donor) return res.status(401).json({ message: "Account is no longer available. Sign in again." });
-  const donation = await FoodDonation.create({ ...req.body, name: donor.name, email: donor.email, status: "Pending" });
-  return res.status(201).json({ message: "Donation submitted successfully", donation });
+  const idempotencyKey = req.get("Idempotency-Key")?.trim();
+  if (idempotencyKey && (idempotencyKey.length > 128 || !/^[\w-]+$/.test(idempotencyKey))) {
+    return res.status(400).json({ message: "Invalid idempotency key" });
+  }
+  if (idempotencyKey) {
+    const previous = await FoodDonation.findOne({ email: donor.email, idempotencyKey });
+    if (previous) return res.status(200).json({ message: "Donation was already submitted", donation: previous });
+  }
+
+  try {
+    const donation = await FoodDonation.create({
+      ...req.body,
+      name: donor.name,
+      email: donor.email,
+      status: "Pending",
+      ...(idempotencyKey ? { idempotencyKey } : {}),
+      statusHistory: [{ status: "Pending", actorRole: "user", actorEmail: donor.email }],
+    });
+    return res.status(201).json({ message: "Donation submitted successfully", donation });
+  } catch (error) {
+    if (error?.code === 11000 && idempotencyKey) {
+      const previous = await FoodDonation.findOne({ email: donor.email, idempotencyKey });
+      if (previous) return res.status(200).json({ message: "Donation was already submitted", donation: previous });
+    }
+    throw error;
+  }
 });
 
 router.get("/mine", requireAuth("user"), async (req, res) => {
@@ -36,10 +60,20 @@ router.put("/:id/status", requireAuth("delivery"), validateBody(donationStatusSc
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
   const current = await FoodDonation.findOne({ _id: req.params.id, $or: [{ deliveryPartner: req.auth.email }, { status: "Pending", deliveryPartner: "" }] });
   if (!current) return res.status(404).json({ message: "Donation not found or already assigned" });
+  if (current.status === status && current.deliveryPartner === req.auth.email) {
+    return res.json(current);
+  }
   const validTransition = (current.status === "Pending" && status === "Processing") || (current.status === "Processing" && status === "Collected" && current.deliveryPartner === req.auth.email);
   if (!validTransition) return res.status(409).json({ message: "Invalid donation status transition" });
   const filter = { _id: current._id, status: current.status, deliveryPartner: current.deliveryPartner };
-  const updated = await FoodDonation.findOneAndUpdate(filter, { status, deliveryPartner: req.auth.email }, { new: true, runValidators: true });
+  const updated = await FoodDonation.findOneAndUpdate(
+    filter,
+    {
+      $set: { status, deliveryPartner: req.auth.email },
+      $push: { statusHistory: { status, actorRole: "delivery", actorEmail: req.auth.email, changedAt: new Date() } },
+    },
+    { new: true, runValidators: true }
+  );
   if (!updated) return res.status(409).json({ message: "Donation was updated by another request. Refresh and try again." });
   return res.json(updated);
 });

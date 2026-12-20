@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 const FoodDonationForm = () => {
     const navigate = useNavigate();
+    const submissionKey = useRef(null);
     const [userEmail, setUserEmail] = useState(localStorage.getItem("email"));
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -41,6 +42,7 @@ const FoodDonationForm = () => {
     });
     const handleChange = (e) => {
         const { name, value } = e.target;
+        submissionKey.current = null;
         setFormData((prevData) => ({
             ...prevData,
             [name]: value,
@@ -53,17 +55,20 @@ const FoodDonationForm = () => {
         setIsSubmitting(true);
 
         try {
+            if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
             const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}`,
+                    "Idempotency-Key": submissionKey.current,
                 },
                 body: JSON.stringify(formData)
             });
 
             const data = await response.json();
             if (response.ok) {
+                submissionKey.current = null;
                 toast.success("Donation submitted successfully!");
                 setFormData({
                     foodname: '',
