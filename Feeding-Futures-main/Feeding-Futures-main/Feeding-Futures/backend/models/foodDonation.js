@@ -1,0 +1,28 @@
+// models/foodDonation.js
+
+import mongoose from "mongoose";
+
+const foodDonationSchema = new mongoose.Schema({
+  foodname: { type: String, required: true },
+  meal: { type: String, enum: ['veg', 'Non-veg'], required: true },
+  category: { type: String, enum: ['raw-food', 'cooked-food', 'packed-food'], required: true },
+  quantity: { type: String, required: true },
+  phoneno: { type: String, required: true },
+  district: { type: String, required: true },
+  address: { type: String, required: true },
+  name: { type: String, required: true },
+  email: { type: String, required: true },
+  status: { type: String, default: "Pending", enum: ["Pending", "Collected", "Processing"] }, // ✅ must be inside schema
+  rating: { type: Number, default: 0 },
+  deliveryPartner: { type: String, default: "" },
+}, {
+  timestamps: true
+});
+
+foodDonationSchema.index({ email: 1, createdAt: -1 });
+foodDonationSchema.index({ status: 1, deliveryPartner: 1, createdAt: -1 });
+
+
+const FoodDonation = mongoose.model("FoodDonation", foodDonationSchema);
+
+export default FoodDonation;

@@ -1,0 +1,53 @@
+import express from "express";
+import mongoose from "mongoose";
+import FoodDonation from "../models/foodDonation.js";
+import { requireAuth } from "../middleware/auth.js";
+import { donationSchema, validateBody } from "../middleware/validation.js";
+
+const router = express.Router();
+router.use(requireAuth("user", "delivery", "admin"));
+
+router.post("/", requireAuth("user"), validateBody(donationSchema), async (req, res) => {
+  const donation = await FoodDonation.create({ ...req.body, email: req.auth.email, status: "Pending" });
+  return res.status(201).json({ message: "Donation submitted successfully", donation });
+});
+
+router.get("/mine", requireAuth("user"), async (req, res) => {
+  return res.json(await FoodDonation.find({ email: req.auth.email }).sort({ createdAt: -1 }).limit(100).lean());
+});
+
+router.post("/get", requireAuth("user"), async (req, res) => {
+  return res.json(await FoodDonation.find({ email: req.auth.email }).sort({ createdAt: -1 }).limit(100).lean());
+});
+
+router.get("/", async (req, res) => {
+  const filter = req.auth.role === "delivery"
+    ? { $or: [{ status: "Pending", deliveryPartner: "" }, { deliveryPartner: req.auth.email }] }
+    : {};
+  return res.json(await FoodDonation.find(filter).sort({ createdAt: -1 }).limit(200).lean());
+});
+
+router.put("/:id/status", requireAuth("delivery"), async (req, res) => {
+  const { status } = req.body;
+  if (!["Processing", "Collected"].includes(status)) return res.status(400).json({ message: "Invalid status" });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
+  const current = await FoodDonation.findOne({ _id: req.params.id, $or: [{ deliveryPartner: req.auth.email }, { status: "Pending", deliveryPartner: "" }] });
+  if (!current) return res.status(404).json({ message: "Donation not found or already assigned" });
+  const validTransition = (current.status === "Pending" && status === "Processing") || (current.status === "Processing" && status === "Collected" && current.deliveryPartner === req.auth.email);
+  if (!validTransition) return res.status(409).json({ message: "Invalid donation status transition" });
+  const filter = { _id: current._id, status: current.status, deliveryPartner: current.deliveryPartner };
+  const updated = await FoodDonation.findOneAndUpdate(filter, { status, deliveryPartner: req.auth.email }, { new: true, runValidators: true });
+  if (!updated) return res.status(409).json({ message: "Donation was updated by another request. Refresh and try again." });
+  return res.json(updated);
+});
+
+router.put("/rate/:id", requireAuth("delivery"), async (req, res) => {
+  const rating = Number(req.body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ message: "Rating must be an integer from 1 to 5" });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
+  const donation = await FoodDonation.findOneAndUpdate({ _id: req.params.id, deliveryPartner: req.auth.email, status: "Collected" }, { rating }, { new: true, runValidators: true });
+  if (!donation) return res.status(404).json({ message: "Completed donation not found" });
+  return res.json({ message: "Rating updated successfully", donation });
+});
+
+export default router;

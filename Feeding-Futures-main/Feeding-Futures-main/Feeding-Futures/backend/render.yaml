@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: feeding-futures-backend
+    env: node
+    region: oregon
+    branch: main
+    root: backend
+    buildCommand: "npm install"
+    startCommand: "node server.js"
+    instanceType: free
+    healthCheckPath: "/"
+    envVars:
+      - key: FRONTEND_URLS
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
