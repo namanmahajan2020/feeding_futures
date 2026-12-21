@@ -78,7 +78,7 @@ export default function App() {
   const [activePage, setActivePage] = useState("dashboard");
 
   // Login State
-  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem("isLoggedIn") === "true" || sessionStorage.getItem("isLoggedIn") === "true");
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(sessionStorage.getItem("authToken")) && sessionStorage.getItem("role") === "admin");
   const { data, isLoading } = useAdminSummary(isLoggedIn);
 
   // Apply theme to body

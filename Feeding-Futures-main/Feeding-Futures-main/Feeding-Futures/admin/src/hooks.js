@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
-import axios from "axios";
-
-const baseUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+import { api } from "./api.js";
 
 export const useAdminSummary = (isLoggedIn) => {
   const [data, setData] = useState(null);
@@ -11,7 +9,7 @@ export const useAdminSummary = (isLoggedIn) => {
     if (!isLoggedIn) { setIsLoading(false); return undefined; }
     const controller = new AbortController();
     setIsLoading(true);
-    axios.get(`${baseUrl}/api/admin/summary`, { signal: controller.signal })
+    api.get("/api/admin/summary", { signal: controller.signal })
       .then((response) => setData(response.data))
       .catch((err) => { if (err.code !== "ERR_CANCELED") setError("Failed to fetch admin dashboard summary."); })
       .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
@@ -33,9 +31,9 @@ export const useDataFetcher = (isLoggedIn) => {
 
       try {
         const [donationsRes, feedbackRes, usersRes] = await Promise.all([
-          axios.get(`${baseUrl}/api/admin/donations`, { params: { limit: 500 } }),
-          axios.get(`${baseUrl}/api/admin/feedback`, { params: { limit: 500 } }),
-          axios.get(`${baseUrl}/api/admin/users`, { params: { limit: 500 } }),
+          api.get("/api/admin/donations", { params: { limit: 500 } }),
+          api.get("/api/admin/feedback", { params: { limit: 500 } }),
+          api.get("/api/admin/users", { params: { limit: 500 } }),
         ]);
 
         setData({

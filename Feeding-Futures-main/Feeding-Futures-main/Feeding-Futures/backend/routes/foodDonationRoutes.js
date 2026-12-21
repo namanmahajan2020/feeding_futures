@@ -62,7 +62,7 @@ router.post("/get", requireAuth("user"), async (req, res) => {
 router.get("/", async (req, res) => {
   const filter = req.auth.role === "delivery"
     ? { $or: [{ status: "Pending", deliveryPartner: "" }, { deliveryPartner: req.auth.email }] }
-    : {};
+    : req.auth.role === "user" ? { email: req.auth.email } : {};
   const pagination = getPagination(req, { defaultLimit: 200, maxLimit: 500 });
   const result = await findPage(FoodDonation, filter, pagination, { createdAt: -1 });
   setPaginationHeaders(res, pagination, result.total);

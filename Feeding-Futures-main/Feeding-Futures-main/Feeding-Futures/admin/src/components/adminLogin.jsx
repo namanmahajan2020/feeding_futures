@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppContext } from "./AppContext.jsx";
+import { api } from "../api.js";
 import { FaGithub, FaInstagram, FaEnvelope, FaEye, FaEyeSlash } from "react-icons/fa";
 
 const inputClassName =
@@ -10,11 +11,10 @@ const AdminLogin = () => {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const { setIsLoggedIn } = useContext(AppContext);
 
-  const adminEmail = import.meta.env.VITE_ADMIN_EMAIL;
-  const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD;
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem("isLoggedIn") || sessionStorage.getItem("isLoggedIn");
@@ -27,28 +27,29 @@ const AdminLogin = () => {
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     try {
-      if (formData.email === adminEmail && formData.password === adminPassword) {
+      const response = await api.post("/api/admin/login", formData);
+      if (!response.data?.token) throw new Error("The server returned an incomplete sign-in response.");
+      sessionStorage.setItem("authToken", response.data.token);
         localStorage.setItem("role", "admin");
         localStorage.setItem("isLoggedIn", "true");
         sessionStorage.setItem("role", "admin");
         sessionStorage.setItem("isLoggedIn", "true");
         setIsLoggedIn(true);
         navigate("/dashboard", { replace: true });
-      } else {
-        setError("Invalid email or password.");
-      }
     } catch (err) {
-      console.error("Login error:", err);
-      setError("Something went wrong. Please try again.");
+      setError(err.response?.data?.message || (err.code === "ECONNABORTED" ? "The request timed out. Please try again." : err.response ? "Invalid email or password." : "Unable to connect to the server. Please try again."));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const autoFillCredentials = () => setFormData({ email: adminEmail, password: adminPassword });
+  const autoFillCredentials = () => {};
 
   return (
     <div className="admin-page flex min-h-screen flex-col bg-[linear-gradient(180deg,#eef6f2_0%,#e7f0ec_100%)] text-slate-100">

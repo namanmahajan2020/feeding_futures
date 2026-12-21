@@ -1,6 +1,7 @@
 // Header.jsx
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { AppContext } from './AppContext'; // Assuming the context is exported
+import { clearAdminSession } from '../api.js';
 
 const Header = () => {
   const { isDarkMode, setIsLoggedIn } = useContext(AppContext);
@@ -9,6 +10,7 @@ const Header = () => {
   const profileRef = useRef(null);
 
   const handleLogout = () => {
+    clearAdminSession();
     localStorage.removeItem("role");
     localStorage.removeItem("isLoggedIn");
     sessionStorage.removeItem("role");

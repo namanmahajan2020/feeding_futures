@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import { createHash, randomUUID } from "node:crypto";
 import { createRateLimitRedisConnection } from "./config/redis.js";
+import { createAdminReadCacheMiddleware } from "./middleware/adminReadCache.js";
 import { closeQueues, notificationEmailQueue, otpEmailQueue } from "./queues/emailQueues.js";
 import { createRedisJsonCache, invalidateRedisJsonCache } from "./middleware/redisJsonCache.js";
 
@@ -218,16 +219,7 @@ const adminCache = {
   feedback: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-feedback", ttlSeconds: 10 }),
   donations: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-donations", ttlSeconds: 10 }),
 };
-app.use("/api/admin", (req, res, next) => {
-  if (req.method !== "GET") return next();
-  const path = req.originalUrl.split("?", 1)[0];
-  if (path === "/api/admin/summary") return adminCache.summary(req, res, next);
-  if (path === "/api/admin/users") return adminCache.users(req, res, next);
-  if (path === "/api/admin/delivery-partners") return adminCache.deliveryPartners(req, res, next);
-  if (path === "/api/admin/feedback") return adminCache.feedback(req, res, next);
-  if (path === "/api/admin/donations") return adminCache.donations(req, res, next);
-  return next();
-}, adminRoutes);
+app.use("/api/admin", createAdminReadCacheMiddleware(adminCache), adminRoutes);
 app.use("/api/delivery", deliveryRoutes);
 
 app.get("/", (req, res) => {

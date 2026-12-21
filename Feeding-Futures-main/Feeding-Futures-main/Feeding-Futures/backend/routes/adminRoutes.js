@@ -4,13 +4,13 @@ import User from "../models/User.js";
 import Feedback from "../models/feedback.js";
 import FoodDonation from "../models/foodDonation.js";
 import DeliveryPartner from "../models/delivery.js";
-import { signToken } from "../middleware/auth.js";
+import { requireAuth, signToken } from "../middleware/auth.js";
 import { loginSchema, validateBody } from "../middleware/validation.js";
 import { findPage, getPagination, setPaginationHeaders } from "../utils/pagination.js";
 
 const router = express.Router();
 
-router.get("/summary", async (_req, res) => {
+router.get("/summary", requireAuth("admin"), async (_req, res) => {
   const [donations, pendingDonations, users, feedback, recent] = await Promise.all([
     FoodDonation.countDocuments(),
     FoodDonation.countDocuments({ status: "Pending" }),
@@ -36,7 +36,8 @@ router.post("/login", validateBody(loginSchema), async (req, res) => {
   return res.json({ message: "Login successful", token: signToken({ id: configuredEmail, email: configuredEmail, role: "admin" }) });
 });
 
-// These read-only dashboard endpoints are intentionally public for the university demo.
+router.use(requireAuth("admin"));
+
 router.get("/users", async (req, res) => {
   const pagination = getPagination(req, { defaultLimit: 500 });
   const result = await findPage(User, {}, pagination, { createdAt: -1 }, "-password");
