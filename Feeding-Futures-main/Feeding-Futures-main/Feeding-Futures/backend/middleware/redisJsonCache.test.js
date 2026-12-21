@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { createRedisJsonCache } from "./redisJsonCache.js";
+import { createRedisJsonCache, invalidateRedisJsonCache } from "./redisJsonCache.js";
 
 async function listen(app, t) {
   const server = await new Promise((resolve) => {
@@ -60,5 +60,25 @@ test("Redis read failure bypasses cache and serves the API response", async (t) 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-data-cache"), "MISS");
   assert.deepEqual(await response.json(), [{ id: "feedback-1" }]);
+  assert.equal(warnings.length, 1);
+});
+
+test("cache invalidation clears only the requested namespace", async () => {
+  const entries = new Map([["feeding-futures:cache:admin-users:a", "1"], ["feeding-futures:cache:admin-users:b", "2"], ["feeding-futures:cache:admin-summary:c", "3"]]);
+  const redis = {
+    scan: async (_cursor, _match, pattern) => ["0", [...entries.keys()].filter((key) => {
+      const prefix = pattern.slice(0, -1);
+      return key.startsWith(prefix);
+    })],
+    del: async (...keys) => keys.forEach((key) => entries.delete(key)),
+  };
+  assert.equal(await invalidateRedisJsonCache({ redis, namespace: "admin-users" }), true);
+  assert.deepEqual([...entries.keys()], ["feeding-futures:cache:admin-summary:c"]);
+});
+
+test("cache invalidation failure is logged safely and does not throw", async () => {
+  const warnings = [];
+  const redis = { scan: async () => { throw new Error("unavailable"); } };
+  assert.equal(await invalidateRedisJsonCache({ redis, namespace: "admin-donations", logger: { warn: (message) => warnings.push(message) } }), false);
   assert.equal(warnings.length, 1);
 });

@@ -10,6 +10,18 @@ import { findPage, getPagination, setPaginationHeaders } from "../utils/paginati
 
 const router = express.Router();
 
+router.get("/summary", async (_req, res) => {
+  const [donations, pendingDonations, users, feedback, recent] = await Promise.all([
+    FoodDonation.countDocuments(),
+    FoodDonation.countDocuments({ status: "Pending" }),
+    User.countDocuments(),
+    Feedback.countDocuments(),
+    FoodDonation.find({}, "name foodname meal category phoneno address district quantity status createdAt")
+      .sort({ createdAt: -1 }).limit(5).lean(),
+  ]);
+  return res.json({ donations, pendingDonations, users, feedback, recentDonations: recent });
+});
+
 router.post("/login", validateBody(loginSchema), async (req, res) => {
   const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const passwordHash = process.env.ADMIN_PASSWORD_HASH;

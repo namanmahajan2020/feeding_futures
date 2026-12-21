@@ -33,7 +33,7 @@ const renderCellValue = (item, col) => {
   return item[col.field] || "—";
 };
 
-const TableComponent = ({ title, columns, data, loading, isDarkMode }) => {
+const TableComponent = ({ title, columns, data, loading, isDarkMode, page, total, pageSize = 25, onPageChange, error }) => {
   const [showLoadingSkeleton, setShowLoadingSkeleton] = useState(true);
   const [expandedMessageId, setExpandedMessageId] = useState(null);
 
@@ -143,6 +143,8 @@ const TableComponent = ({ title, columns, data, loading, isDarkMode }) => {
       </section>
     );
   }
+
+  if (error) return <section role="alert" className="rounded-lg border border-red-300 bg-red-50 p-6 text-red-800">{error}</section>;
 
   if (!data || data.length === 0) {
     return (
@@ -287,6 +289,10 @@ const TableComponent = ({ title, columns, data, loading, isDarkMode }) => {
           </tbody>
         </table>
       </div>
+      {onPageChange && total > pageSize && <nav className="mt-4 flex items-center justify-between" aria-label={`${title || "Records"} pagination`}>
+        <span className="text-sm">Page {page} of {Math.ceil(total / pageSize)} · {total} records</span>
+        <div className="flex gap-2"><button type="button" disabled={page <= 1 || loading} onClick={() => onPageChange(page - 1)} className="rounded border px-3 py-1 disabled:opacity-50">Previous</button><button type="button" disabled={page >= Math.ceil(total / pageSize) || loading} onClick={() => onPageChange(page + 1)} className="rounded border px-3 py-1 disabled:opacity-50">Next</button></div>
+      </nav>}
     </section>
   );
 };

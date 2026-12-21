@@ -5,11 +5,9 @@ import { FaBox, FaClock, FaUsers, FaComments } from "react-icons/fa";
 
 const Dashboard = ({ data, isLoading, isDarkMode }) => {
   const [showLoadingSkeleton, setShowLoadingSkeleton] = useState(true);
-  const totalDonations = data?.donations?.length || 0;
-  const pendingDonations = data?.donations?.filter(
-    (d) => d.status === "Pending"
-  ).length || 0;
-  const totalUsers = data?.users?.length || 0;
+  const totalDonations = data?.donations || 0;
+  const pendingDonations = data?.pendingDonations || 0;
+  const totalUsers = data?.users || 0;
 
   // Columns for Donations Table
   const donationColumns = [
@@ -26,11 +24,7 @@ const Dashboard = ({ data, isLoading, isDarkMode }) => {
   ];
 
   // Sort donations by createdAt date (latest first), then take top 5
-  const recentDonations = data?.donations
-    ? [...data.donations]
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 5)
-    : [];
+  const recentDonations = data?.recentDonations || [];
 
   useEffect(() => {
     if (!isLoading) {
@@ -126,7 +120,7 @@ const Dashboard = ({ data, isLoading, isDarkMode }) => {
 
             <StatCard
               title="Feedbacks"
-              value={data?.feedback?.length || 0}
+              value={data?.feedback || 0}
               icon={FaComments}
               color="purple"
               isDarkMode={isDarkMode}

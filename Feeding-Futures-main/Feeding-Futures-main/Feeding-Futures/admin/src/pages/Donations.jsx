@@ -1,7 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import TableComponent from "../components/TableComponent";
+import { useAdminPage } from "../useAdminPage.js";
 
-const Donations = ({ data, isLoading, isDarkMode }) => {
+const Donations = ({ isDarkMode }) => {
+  const [page, setPage] = useState(1);
+  const result = useAdminPage("donations", page);
   // Columns for the donations table
   const columns = [
     { header: "Name", field: "name" },
@@ -17,11 +20,6 @@ const Donations = ({ data, isLoading, isDarkMode }) => {
   ];
 
   // Handle missing or empty data safely & sort by latest date
-  const sortedDonations = data?.donations
-    ? [...data.donations].sort(
-        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-      )
-    : [];
 
   return (
     <div className="admin-page m-1 md:m-5">
@@ -31,9 +29,10 @@ const Donations = ({ data, isLoading, isDarkMode }) => {
       <TableComponent
         title="Donations"
         columns={columns}
-        data={sortedDonations}
-        loading={isLoading}
+        data={result.data}
+        loading={result.loading}
         isDarkMode={isDarkMode}
+        page={page} total={result.total} onPageChange={setPage} error={result.error}
       />
     </div>
   );

@@ -37,3 +37,19 @@ export function createRedisJsonCache({ redis, namespace, ttlSeconds = 10, logger
     return next();
   };
 }
+
+export async function invalidateRedisJsonCache({ redis, namespace, logger = console }) {
+  const pattern = `feeding-futures:cache:${namespace}:*`;
+  let cursor = "0";
+  try {
+    do {
+      const [nextCursor, keys] = await redis.scan(cursor, "MATCH", pattern, "COUNT", 100);
+      cursor = nextCursor;
+      if (keys.length) await redis.del(...keys);
+    } while (cursor !== "0");
+    return true;
+  } catch (error) {
+    logger.warn(JSON.stringify({ level: "warn", event: "redis_cache_invalidation_bypassed", namespace, errorName: error?.name || "Error" }));
+    return false;
+  }
+}

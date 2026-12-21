@@ -86,11 +86,13 @@ const FoodDonationForm = () => {
                 }, 2000); // 5000ms = 5 seconds // 👈 Redirect to home page
             }
             else {
-                toast.error(data.message || "Submission failed.");
+                toast.error(data.message || data.error || "The donation could not be submitted. Please review the form and try again.");
             }
         } catch (error) {
             console.error("Submission error:", error);
-            toast.error("Submission failed.");
+            toast.error(error.name === "TypeError"
+                ? "Unable to connect to the server. Your donation was not submitted. Please try again."
+                : "The donation could not be submitted. Please try again.");
         } finally {
             setIsSubmitting(false);
         }

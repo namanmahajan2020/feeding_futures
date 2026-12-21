@@ -8,7 +8,7 @@ import { RedisStore } from "rate-limit-redis";
 import { createHash, randomUUID } from "node:crypto";
 import { createRateLimitRedisConnection } from "./config/redis.js";
 import { closeQueues, notificationEmailQueue, otpEmailQueue } from "./queues/emailQueues.js";
-import { createRedisJsonCache } from "./middleware/redisJsonCache.js";
+import { createRedisJsonCache, invalidateRedisJsonCache } from "./middleware/redisJsonCache.js";
 
 import userRoutes from "./routes/userRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
@@ -39,6 +39,17 @@ app.use((req, res, next) => {
       durationMs: Date.now() - startedAt,
     };
     console.log(JSON.stringify(entry));
+    if (res.statusCode >= 200 && res.statusCode < 300 && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+      const path = req.path;
+      const namespaces = path === "/api/users/signup" ? ["admin-users", "admin-summary"]
+        : path === "/api/delivery/signup" ? ["admin-delivery-partners"]
+          : path === "/api/feedback" ? ["admin-feedback", "admin-summary"]
+            : path === "/api/food-donation" || path.startsWith("/api/food-donation/") ? ["admin-donations", "admin-summary"]
+              : [];
+      for (const namespace of namespaces) {
+        void invalidateRedisJsonCache({ redis: rateLimitRedis, namespace });
+      }
+    }
   });
   next();
 });
@@ -201,6 +212,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/food-donation", foodDonationRoutes);
 const adminCache = {
+  summary: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-summary", ttlSeconds: 10 }),
   users: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-users", ttlSeconds: 10 }),
   deliveryPartners: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-delivery-partners", ttlSeconds: 10 }),
   feedback: createRedisJsonCache({ redis: rateLimitRedis, namespace: "admin-feedback", ttlSeconds: 10 }),
@@ -209,6 +221,7 @@ const adminCache = {
 app.use("/api/admin", (req, res, next) => {
   if (req.method !== "GET") return next();
   const path = req.originalUrl.split("?", 1)[0];
+  if (path === "/api/admin/summary") return adminCache.summary(req, res, next);
   if (path === "/api/admin/users") return adminCache.users(req, res, next);
   if (path === "/api/admin/delivery-partners") return adminCache.deliveryPartners(req, res, next);
   if (path === "/api/admin/feedback") return adminCache.feedback(req, res, next);

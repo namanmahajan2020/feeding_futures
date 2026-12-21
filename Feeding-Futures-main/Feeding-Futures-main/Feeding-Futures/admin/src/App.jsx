@@ -12,7 +12,7 @@ const Feedback = lazy(() => import("./pages/Feedback.jsx"));
 const Users = lazy(() => import("./pages/Users.jsx"));
 const Analytics = lazy(() => import("./pages/Analytics.jsx"));
 import { AppContext } from "./components/AppContext.jsx";
-import { useDataFetcher } from "./hooks";
+import { useAdminSummary } from "./hooks";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 
 
@@ -79,7 +79,7 @@ export default function App() {
 
   // Login State
   const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem("isLoggedIn") === "true" || sessionStorage.getItem("isLoggedIn") === "true");
-  const { data, isLoading } = useDataFetcher(isLoggedIn);
+  const { data, isLoading } = useAdminSummary(isLoggedIn);
 
   // Apply theme to body
   useEffect(() => {

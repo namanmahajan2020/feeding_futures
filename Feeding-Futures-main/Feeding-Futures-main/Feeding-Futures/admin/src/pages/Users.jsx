@@ -1,7 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import TableComponent from "../components/TableComponent";
+import { useAdminPage } from "../useAdminPage.js";
 
-const Users = ({ data, isLoading, isDarkMode }) => {
+const Users = ({ isDarkMode }) => {
+  const [page, setPage] = useState(1);
+  const result = useAdminPage("users", page);
   // Define the columns for the users table
   const usersColumns = [
     { header: "Name", field: "name" },
@@ -12,11 +15,6 @@ const Users = ({ data, isLoading, isDarkMode }) => {
   ];
 
   // Sort users by date (latest first)
-  const sortedUsers = data?.users
-    ? [...data.users].sort(
-        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-      )
-    : [];
 
   return (
     <div className="admin-page m-1 md:m-5">
@@ -24,9 +22,10 @@ const Users = ({ data, isLoading, isDarkMode }) => {
       <TableComponent
         title="Users"
         columns={usersColumns}
-        data={sortedUsers}
-        loading={isLoading}
+        data={result.data}
+        loading={result.loading}
         isDarkMode={isDarkMode}
+        page={page} total={result.total} onPageChange={setPage} error={result.error}
       />
     </div>
   );

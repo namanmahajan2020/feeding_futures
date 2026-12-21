@@ -113,8 +113,8 @@ function Contact() {
 
     const { name, email, message } = formData;
 
-    if (!name || !email || !message) {
-      alert("Please fill all fields!");
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setSubmitStatus("Please complete your name, email and message.");
       return;
     }
 
@@ -136,11 +136,12 @@ function Contact() {
         setSubmitStatus("success");
         setFormData({ name: "", email: "", message: "" });
       } else {
-        setSubmitStatus("error");
+        const body = await response.json().catch(() => ({}));
+        setSubmitStatus(body.message || body.error || "Your feedback could not be sent. Please try again.");
       }
     } catch (error) {
       console.error("Error submitting feedback:", error);
-      setSubmitStatus("error");
+      setSubmitStatus("Unable to connect to the server. Please try again.");
     } finally {
       setIsSubmitting(false);
       window.setTimeout(() => {
@@ -238,7 +239,7 @@ function Contact() {
             >
               {submitStatus === "success"
                 ? "Thank you for reaching out!"
-                : "Error submitting feedback. Please try again."}
+                : submitStatus}
             </div>
           )}
         </form>
