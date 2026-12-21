@@ -8,7 +8,8 @@ import { RedisStore } from "rate-limit-redis";
 import { createHash, randomUUID } from "node:crypto";
 import { createRateLimitRedisConnection } from "./config/redis.js";
 import { createAdminReadCacheMiddleware } from "./middleware/adminReadCache.js";
-import { closeQueues, notificationEmailQueue, otpEmailQueue } from "./queues/emailQueues.js";
+import { closeQueues, notificationEmailQueue, otpEmailQueue, QUEUE_NAMES, WORKER_HEARTBEAT_KEY } from "./queues/emailQueues.js";
+import { assessWorkerHeartbeat } from "./utils/workerReadiness.js";
 import { createRedisJsonCache, invalidateRedisJsonCache } from "./middleware/redisJsonCache.js";
 import { noStoreApiResponse } from "./middleware/apiCachePolicy.js";
 
@@ -202,10 +203,10 @@ app.get("/health/ready", async (_req, res) => {
 
 app.get("/health/worker", async (_req, res) => {
   try {
-    const rawHeartbeat = await rateLimitRedis.get("feeding-futures:worker:email:heartbeat");
+      const rawHeartbeat = await rateLimitRedis.get(WORKER_HEARTBEAT_KEY);
     const [otp, notifications] = await Promise.all([otpEmailQueue.getJobCounts(), notificationEmailQueue.getJobCounts()]);
-    const heartbeat = rawHeartbeat ? JSON.parse(rawHeartbeat) : null;
-    return res.json({ workerActive: Boolean(heartbeat), smtpReady: Boolean(heartbeat?.smtpReady), queues: { otp, notifications } });
+      const readiness = assessWorkerHeartbeat(rawHeartbeat, Date.now(), QUEUE_NAMES);
+      return res.json({ ...readiness, queues: { otp, notifications } });
   } catch {
     return res.status(503).json({ workerActive: false, message: "Worker status unavailable" });
   }

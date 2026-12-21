@@ -1,4 +1,5 @@
 import Redis from "ioredis";
+import { assessWorkerHeartbeat, getEmailQueueConfig } from "../utils/workerReadiness.js";
 
 const redisUrl = process.env.REDIS_URL || "redis://127.0.0.1:6379";
 const redis = new Redis(redisUrl, {
@@ -9,9 +10,8 @@ const redis = new Redis(redisUrl, {
 });
 
 try {
-  const heartbeat = await redis.get("feeding-futures:worker:email:heartbeat");
-  const active = heartbeat && JSON.parse(heartbeat)?.workerId;
-  process.exitCode = active ? 0 : 1;
+  const heartbeat = await redis.get(getEmailQueueConfig(process.env.EMAIL_QUEUE_PREFIX || "").heartbeatKey);
+  process.exitCode = assessWorkerHeartbeat(heartbeat, Date.now(), getEmailQueueConfig(process.env.EMAIL_QUEUE_PREFIX || "").queueNames).workerActive ? 0 : 1;
 } catch {
   process.exitCode = 1;
 } finally {

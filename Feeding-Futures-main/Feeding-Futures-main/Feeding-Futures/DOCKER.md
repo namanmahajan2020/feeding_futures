@@ -54,7 +54,7 @@ docker compose up --build -d
 
 Open User at `http://localhost:8081`, Admin at `http://localhost:8082`, Delivery at `http://localhost:8083`, and the API load-balancer at `http://localhost:8080`.
 
-The default stack keeps Redis and Mailpit private. To use local host tools and inspect Mailpit, use the existing development override instead:
+The default stack keeps Redis private and does not include Mailpit. To use local host tools and inspect Mailpit, use the existing development override instead:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.lb.yml up --build -d
@@ -73,7 +73,7 @@ Mailpit UI is then at `http://localhost:8026`, SMTP at `localhost:1026`, and Red
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` | Server-side Admin login identity and bcrypt hash |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Backend-only uploads and deletion |
 | `FRONTEND_URLS` | Comma-separated browser origins allowed by backend CORS |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | Mailpit locally or production SMTP (for example Brevo) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | Required production SMTP configuration (for example Brevo); Mailpit settings are supplied only by the development overlay |
 | `OTP_WORKER_CONCURRENCY`, `NOTIFICATION_WORKER_CONCURRENCY` | Queue worker concurrency |
 
 Compose overrides `REDIS_URL` to `redis://redis:6379` inside containers. It sets API instance IDs, port, trust-proxy hop count and production mode. `backend/.env.example` contains non-secret placeholders. Never put backend secrets in Vite variables or root `.env`.
@@ -91,7 +91,7 @@ Root `.env` is for public build-time frontend URLs and host ports: `VITE_API_BAS
 | API1/API2 | 5000 | private | `/health/ready` (MongoDB + Redis) |
 | Email worker | n/a | private | Redis email-worker heartbeat |
 | Redis | 6379 | private | `redis-cli ping` |
-| Mailpit | 1025 SMTP, 8025 UI | private | `/readyz` |
+| Mailpit (development overlay only) | 1025 SMTP, 8025 UI | private unless overlay host ports are enabled | `/readyz` |
 
 Nginx performs `least_conn` balancing across both API replicas and marks failed upstreams unavailable using the existing failover settings. Each frontend has the same API upstream group for same-origin `/api` calls. Upload bodies are limited to 6 MiB at Nginx to accommodate the existing 5 MiB image limit and multipart overhead.
 
@@ -166,4 +166,4 @@ Do not use `docker compose down -v` if Redis data must be preserved. `docker com
 
 ## Deployment notes
 
-The self-hosted Compose layout builds all three frontends, runs two API instances, one worker, Redis and Nginx. MongoDB Atlas and Cloudinary remain external. Configure production secrets in `backend/.env` on the host (or in a secrets manager), restrict host firewall access to required published frontend/gateway ports, use valid HTTPS termination in front of Nginx, set the public browser origins in `FRONTEND_URLS`, and configure verified SMTP sender credentials. Mailpit is included but has no published port in the default Compose file; use the development override only for local email inspection.
+The base Compose layout builds all three frontends, runs two API instances, one worker, Redis and Nginx. MongoDB Atlas, Cloudinary and production SMTP remain external. Configure production secrets in `backend/.env` on the host (or in a secrets manager), restrict host firewall access to required published frontend/gateway ports, use valid HTTPS termination in front of Nginx, set the public browser origins in `FRONTEND_URLS`, and configure verified SMTP sender credentials. Mailpit exists only in the development overlay; it is absent from the base Compose configuration.

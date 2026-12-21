@@ -19,17 +19,6 @@ services:
         max-size: 10m
         max-file: "3"
 
-  mailpit:
-    image: axllent/mailpit:v1.35.1
-    restart: unless-stopped
-    networks: [default]
-    healthcheck:
-      test: ["CMD", "/mailpit", "readyz"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-    logging: *default-logging
-
   api1:
     build:
       context: ./backend
@@ -42,21 +31,12 @@ services:
     environment:
       PORT: "5000"
       REDIS_URL: redis://redis:6379
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-dev@localhost}
-      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Feeding Futures}
       FRONTEND_URLS: ${FRONTEND_URLS:-http://localhost:8081,http://localhost:8082,http://localhost:8083}
       ALLOW_VERCEL_PREVIEWS: "false"
       TRUST_PROXY_HOPS: "1"
       API_INSTANCE_ID: api1
     depends_on:
       redis:
-        condition: service_healthy
-      mailpit:
         condition: service_healthy
     networks: [default]
     healthcheck:
@@ -76,21 +56,12 @@ services:
     environment:
       PORT: "5000"
       REDIS_URL: redis://redis:6379
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-dev@localhost}
-      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Feeding Futures}
       FRONTEND_URLS: ${FRONTEND_URLS:-http://localhost:8081,http://localhost:8082,http://localhost:8083}
       ALLOW_VERCEL_PREVIEWS: "false"
       TRUST_PROXY_HOPS: "1"
       API_INSTANCE_ID: api2
     depends_on:
       redis:
-        condition: service_healthy
-      mailpit:
         condition: service_healthy
     networks: [default]
     healthcheck:
@@ -111,17 +82,8 @@ services:
     environment:
       NODE_ENV: production
       REDIS_URL: redis://redis:6379
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-dev@localhost}
-      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Feeding Futures}
     depends_on:
       redis:
-        condition: service_healthy
-      mailpit:
         condition: service_healthy
       api1:
         condition: service_healthy

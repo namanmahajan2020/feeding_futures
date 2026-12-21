@@ -1,31 +1,53 @@
 import "dotenv/config";
+import { randomInt, randomUUID } from "node:crypto";
 import { otpEmailQueue, closeQueues } from "../queues/emailQueues.js";
 import { encryptOtp } from "../utils/otpCrypto.js";
 
-const recipient = "ff-worker-check@feeding-futures.test";
-const code = "814726";
+const prefix = process.env.EMAIL_QUEUE_PREFIX || "";
+const mailpitApiUrl = process.env.MAILPIT_API_URL;
+if (!/^phase11-test-[a-z0-9-]+-$/.test(prefix)) throw new Error("Set EMAIL_QUEUE_PREFIX to a unique phase11-test-...- value");
+if (!mailpitApiUrl) throw new Error("MAILPIT_API_URL must point to the development Mailpit API");
+const recipient = `ff-worker-${randomUUID()}@feeding-futures.test`;
+const code = String(randomInt(100_000, 1_000_000));
+const jobId = `phase11-mailpit-${randomUUID()}`;
+
 try {
   await otpEmailQueue.add("send-otp", {
     email: recipient,
     name: "Worker Integration",
     encryptedOtp: encryptOtp(code),
     purpose: "email-verification",
-    requestId: "mailpit-integration",
-  }, { jobId: `manual-mailpit-${Date.now()}` });
+    requestId: jobId,
+  }, { jobId });
 
-  let message;
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    const response = await fetch("http://127.0.0.1:8026/api/v1/messages");
+  let summary;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const response = await fetch(`${mailpitApiUrl.replace(/\/$/, "")}/messages`);
+    if (!response.ok) throw new Error(`Mailpit API returned HTTP ${response.status}`);
     const payload = await response.json();
     const messages = payload.messages || payload;
-    message = Array.isArray(messages) ? messages.find((item) => JSON.stringify(item).includes(recipient)) : undefined;
-    if (message) break;
+    summary = Array.isArray(messages) ? messages.find((item) => JSON.stringify(item).includes(recipient)) : undefined;
+    if (summary) break;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  const text = JSON.stringify(message || {});
-  const result = { delivered: Boolean(message), recipientMatch: text.includes(recipient), subjectMatch: text.includes("Verify your email"), bodyContainsTestOtp: text.includes(code) };
+
+  let detail;
+  if (summary?.ID || summary?.Id || summary?.id) {
+    const id = summary.ID || summary.Id || summary.id;
+    const response = await fetch(`${mailpitApiUrl.replace(/\/$/, "")}/message/${encodeURIComponent(id)}`);
+    if (!response.ok) throw new Error(`Mailpit message API returned HTTP ${response.status}`);
+    detail = await response.json();
+  }
+  const body = `${detail?.Text || detail?.text || ""}\n${detail?.HTML || detail?.html || ""}`;
+  const result = {
+    delivered: Boolean(summary),
+    recipientMatch: JSON.stringify(summary || {}).includes(recipient),
+    subjectMatch: String(detail?.Subject || detail?.subject || summary?.Subject || "").includes("Verify your email | Feeding Futures"),
+    bodyContainsGeneratedOtp: body.includes(code),
+    isolatedQueuePrefix: prefix,
+  };
   console.log(JSON.stringify(result));
-  if (!message || !result.subjectMatch || !result.bodyContainsTestOtp) process.exitCode = 1;
+  if (Object.entries(result).some(([key, value]) => key !== "isolatedQueuePrefix" && value !== true)) process.exitCode = 1;
 } finally {
   await closeQueues();
 }

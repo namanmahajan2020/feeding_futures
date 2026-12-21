@@ -1,7 +1,10 @@
 import { Queue } from "bullmq";
 import { createBullRedisConnection } from "../config/redis.js";
+import { getEmailQueueConfig } from "../utils/workerReadiness.js";
 
-export const QUEUE_NAMES = Object.freeze({ otp: "otp-email-queue", notifications: "notification-email-queue" });
+const emailQueueConfig = getEmailQueueConfig(process.env.EMAIL_QUEUE_PREFIX || "");
+export const QUEUE_NAMES = emailQueueConfig.queueNames;
+export const WORKER_HEARTBEAT_KEY = emailQueueConfig.heartbeatKey;
 
 const queueConnection = createBullRedisConnection();
 export const otpEmailQueue = new Queue(QUEUE_NAMES.otp, { connection: queueConnection, defaultJobOptions: { attempts: 4, backoff: { type: "exponential", delay: 1000 }, removeOnComplete: { age: 3600, count: 1000 }, removeOnFail: { age: 7 * 86400, count: 5000 } } });

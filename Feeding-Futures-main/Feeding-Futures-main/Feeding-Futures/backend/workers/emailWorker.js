@@ -3,7 +3,8 @@ import { Worker } from "bullmq";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import { createBullRedisConnection } from "../config/redis.js";
-import { closeQueues, QUEUE_NAMES } from "../queues/emailQueues.js";
+import { closeQueues, QUEUE_NAMES, WORKER_HEARTBEAT_KEY } from "../queues/emailQueues.js";
+import { WORKER_HEARTBEAT_INTERVAL_MS, WORKER_HEARTBEAT_TTL_SECONDS } from "../utils/workerReadiness.js";
 import { renderDonationEmail, renderOtpEmail, renderWelcomeEmail, sendEmail, verifyEmailTransport } from "../services/email.js";
 import { enqueueDonationNotification } from "../services/notifications.js";
 import FoodDonation from "../models/foodDonation.js";
@@ -51,6 +52,8 @@ const notificationWorker = new Worker(QUEUE_NAMES.notifications, async (job) => 
 
 const workerId = randomUUID();
 let smtpReady = false;
+await Promise.all([otpWorker.waitUntilReady(), notificationWorker.waitUntilReady()]);
+await Promise.all([otpConnection.ping(), notificationConnection.ping()]);
 await verifyEmailTransport().then(() => {
   smtpReady = true;
   console.log(JSON.stringify({ level: "info", event: "smtp_transport_verified" }));
@@ -58,12 +61,12 @@ await verifyEmailTransport().then(() => {
   console.error(JSON.stringify({ level: "error", event: "smtp_transport_unavailable", errorName: error?.name || "Error" }));
 });
 const heartbeat = async () => {
-  await otpConnection.set("feeding-futures:worker:email:heartbeat", JSON.stringify({ workerId, at: new Date().toISOString(), smtpReady }), "EX", 90);
+  await otpConnection.set(WORKER_HEARTBEAT_KEY, JSON.stringify({ workerId, at: new Date().toISOString(), redisReady: otpConnection.status === "ready" && notificationConnection.status === "ready", queuesReady: otpWorker.isRunning() && notificationWorker.isRunning(), queueNames: QUEUE_NAMES, smtpReady }), "EX", WORKER_HEARTBEAT_TTL_SECONDS);
 };
 await heartbeat().catch(() => undefined);
 const heartbeatTimer = setInterval(() => heartbeat().catch((error) => {
   console.error(JSON.stringify({ level: "error", event: "email_worker_heartbeat_failed", errorName: error?.name || "Error" }));
-}), 30000);
+}), WORKER_HEARTBEAT_INTERVAL_MS);
 
 for (const [name, worker] of [["otp", otpWorker], ["notifications", notificationWorker]]) {
   worker.on("completed", (job) => console.log(JSON.stringify({ level: "info", event: "email_job_completed", queue: name, jobId: job.id })));
