@@ -168,6 +168,22 @@ test("confirmation enqueue failure does not undo successful account verification
   assert.deepEqual(result, { ok: true, user: verifiedUser });
 });
 
+test("legacy account without emailVerified field can be verified and authenticated", async () => {
+  const verifiedUser = { _id: "legacy-user", id: "legacy-user", email: "legacy@example.test", emailVerified: true, name: "Legacy" };
+  let updateFilter;
+  const userModel = {
+    findOneAndUpdate: (filter) => {
+      updateFilter = filter;
+      return { lean: async () => verifiedUser };
+    },
+  };
+  const queue = { add: async () => ({ id: "welcome-legacy" }) };
+  const result = await completeEmailVerification({ userId: "legacy-user", challengeId: "legacy-challenge", userModel, queue });
+  assert.deepEqual(updateFilter.emailVerified, { $ne: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.user.emailVerified, true);
+});
+
 test("concurrent account verification is acknowledged without sending a duplicate confirmation", async () => {
   const verifiedUser = { _id: "user-1", emailVerified: true };
   let queued = false;

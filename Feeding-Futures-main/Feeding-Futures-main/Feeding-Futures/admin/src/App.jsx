@@ -1,16 +1,16 @@
 // App.jsx
-import React, { useState, useMemo, useEffect, useContext } from "react";
+import React, { Suspense, lazy, useState, useMemo, useEffect, useContext } from "react";
 import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from "react-router-dom";
 
-import AdminDashboard from "./pages/AdminDashboard.jsx";
-import AdminLogin from "./components/adminLogin.jsx";
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard.jsx"));
+const AdminLogin = lazy(() => import("./components/adminLogin.jsx"));
 import Footer from "./components/AdminFooter.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import Header from "./components/Header.jsx";
-import Donations from "./pages/Donations.jsx";
-import Feedback from "./pages/Feedback.jsx";
-import Users from "./pages/Users.jsx";
-import Analytics from "./pages/Analytics.jsx";
+const Donations = lazy(() => import("./pages/Donations.jsx"));
+const Feedback = lazy(() => import("./pages/Feedback.jsx"));
+const Users = lazy(() => import("./pages/Users.jsx"));
+const Analytics = lazy(() => import("./pages/Analytics.jsx"));
 import { AppContext } from "./components/AppContext.jsx";
 import { useDataFetcher } from "./hooks";
 import ScrollToTop from "./components/ScrollToTop.jsx";
@@ -112,6 +112,7 @@ export default function App() {
       <Router>
          <ScrollToTop />
         <AppLayout>
+          <Suspense fallback={<div className="p-8" role="status">Loading admin page…</div>}>
           <Routes>
             {/* Public Route */}
             <Route path="/login" element={<AdminLogin />} />
@@ -177,6 +178,7 @@ export default function App() {
             {/* Fallback Route */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </AppLayout>
       </Router>
     </AppContext.Provider>

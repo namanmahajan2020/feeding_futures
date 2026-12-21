@@ -1,4 +1,13 @@
 services:
+  redis:
+    ports: !override
+      - "6380:6379"
+
+  mailpit:
+    ports: !override
+      - "1026:1025"
+      - "8026:8025"
+
   api1:
     build:
       context: ./backend

@@ -1,15 +1,16 @@
-import React, { useState } from "react";
+import React, { Suspense, lazy, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Home from "./pages/Home.jsx";
-import Signup from "./components/Signup.jsx";
-import Start from "./pages/Start.jsx";
-import About from "./pages/About.jsx";
-import Contact from "./pages/Contact.jsx";
-import Profile from "./pages/Profile.jsx";
-import FoodDonationForm from "./components/FoodDonationForm.jsx";
 import Footer from "./components/Footer.jsx";
 import Navbar from "./components/Navbar.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
+
+const Home = lazy(() => import("./pages/Home.jsx"));
+const Signup = lazy(() => import("./components/Signup.jsx"));
+const Start = lazy(() => import("./pages/Start.jsx"));
+const About = lazy(() => import("./pages/About.jsx"));
+const Contact = lazy(() => import("./pages/Contact.jsx"));
+const Profile = lazy(() => import("./pages/Profile.jsx"));
+const FoodDonationForm = lazy(() => import("./components/FoodDonationForm.jsx"));
 
 function App() {
   const [navActive, setNavActive] = useState(false);
@@ -18,7 +19,8 @@ function App() {
       <div className="flex min-h-screen flex-col">
         <ScrollToTop />
         <Navbar navActive={navActive} setNavActive={setNavActive} />
-        <main className="flex flex-1 flex-col">
+        <main className="flex flex-1 flex-col" aria-busy="false">
+          <Suspense fallback={<div className="flex min-h-64 flex-1 items-center justify-center" role="status">Loading page…</div>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
@@ -28,6 +30,7 @@ function App() {
             <Route path="/start" element={<Start />} />
             <Route path="/foodDonationForm" element={<FoodDonationForm />} />
           </Routes>
+          </Suspense>
         </main>
         <Footer />
       </div>

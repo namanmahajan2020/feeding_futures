@@ -9,7 +9,9 @@ const log = (level, event, fields) => {
 export async function completeEmailVerification({ userId, challengeId, requestId, userModel = User, queue = notificationEmailQueue }) {
   const verifiedAt = new Date();
   let user = await userModel.findOneAndUpdate(
-    { _id: userId, emailVerified: false },
+    // `$ne: true` also matches legacy accounts created before emailVerified
+    // was added to the schema (where MongoDB has no field value at all).
+    { _id: userId, emailVerified: { $ne: true } },
     { $set: { emailVerified: true, emailVerifiedAt: verifiedAt } },
     { new: true, runValidators: true }
   ).lean();
