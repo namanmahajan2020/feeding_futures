@@ -7,13 +7,13 @@ Deploy this repo as four separate Vercel projects:
 3. `admin`
 4. `delivery`
 
-Each project should point to a different root directory inside `Feeding-Futures`.
+Each project should point to its corresponding directory at the repository root.
 
 ## 1. Backend
 
 Create a Vercel project with:
 
-- Root Directory: `Feeding-Futures/backend`
+- Root Directory: `backend`
 - Framework Preset: `Other`
 - Install Command: `npm install`
 - Build Command: leave empty
@@ -39,7 +39,7 @@ After deploy, note the backend URL. You will use it in all frontend projects.
 
 Create a Vercel project with:
 
-- Root Directory: `Feeding-Futures/user`
+- Root Directory: `user`
 - Framework Preset: `Vite`
 
 Environment variables:
@@ -60,7 +60,7 @@ VITE_API_DELIVERY=https://feeding-futures-delivery.vercel.app
 
 Create a Vercel project with:
 
-- Root Directory: `Feeding-Futures/admin`
+- Root Directory: `admin`
 - Framework Preset: `Vite`
 
 Environment variables:
@@ -83,7 +83,7 @@ VITE_ADMIN_PASSWORD=change-me
 
 Create a Vercel project with:
 
-- Root Directory: `Feeding-Futures/delivery`
+- Root Directory: `delivery`
 - Framework Preset: `Vite`
 
 Environment variables:
