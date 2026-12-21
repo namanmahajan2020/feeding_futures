@@ -1,0 +1,23 @@
+services:
+  user:
+    volumes:
+      - type: bind
+        source: ./.rollback/20261221-210903/frontend-gateway.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+  admin:
+    volumes:
+      - type: bind
+        source: ./.rollback/20261221-210903/frontend-gateway.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+  delivery:
+    volumes:
+      - type: bind
+        source: ./.rollback/20261221-210903/frontend-gateway.conf
+        target: /etc/nginx/conf.d/default.conf
+        read_only: true
+networks: !override
+  default:
+    external: true
+    name: feeding-futures_default

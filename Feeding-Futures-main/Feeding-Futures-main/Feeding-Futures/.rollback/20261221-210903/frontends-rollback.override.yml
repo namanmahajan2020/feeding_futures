@@ -1,0 +1,14 @@
+services:
+  user:
+    image: feeding-futures-user:pre-rollout-20261221-210903
+    volumes: !override []
+  admin:
+    image: feeding-futures-admin:pre-rollout-20261221-210903
+    volumes: !override []
+  delivery:
+    image: feeding-futures-delivery:pre-rollout-20261221-210903
+    volumes: !override []
+networks: !override
+  default:
+    external: true
+    name: feeding-futures_default
