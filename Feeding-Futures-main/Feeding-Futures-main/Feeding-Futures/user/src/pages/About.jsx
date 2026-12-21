@@ -65,7 +65,7 @@ const About = () => {
 
         <div className="mt-2 lg:mt-15 lg:w-1/2">
           <img
-            src="img/community.webp"
+            src="https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/community?_a=BAMASyJv0"
             alt="Community sharing food"
             loading="lazy"
             decoding="async"

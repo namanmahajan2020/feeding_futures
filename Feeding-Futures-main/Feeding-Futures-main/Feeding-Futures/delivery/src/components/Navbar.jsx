@@ -215,7 +215,7 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
                     Hi, {userName || "User"}
                   </span>
                   <label title="Upload delivery profile photo" className="relative h-10 w-10 cursor-pointer overflow-hidden rounded-full border-2 border-emerald-500 bg-white">
-                    <img src={profileImage || "img/user.png"} onError={(event) => { event.currentTarget.src = "img/user.png"; }} alt="Delivery profile" width="40" height="40" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    <img src={profileImage || "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/shared/user-e7fe177ad146?_a=BAMASyJv0"} onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} alt="Delivery profile" width="40" height="40" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     <input type="file" accept="image/jpeg,image/png,image/webp" disabled={imageBusy} className="sr-only" onChange={(event) => { setPendingImage(event.target.files?.[0] || null); event.target.value = ""; }} />
                   </label>
                   {profileImage && <button type="button" disabled={imageBusy} onClick={removeProfileImage} className="text-xs text-rose-700">Remove photo</button>}

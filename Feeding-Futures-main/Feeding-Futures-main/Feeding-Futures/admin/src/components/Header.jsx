@@ -102,7 +102,7 @@ const Header = () => {
           className="h-10 w-10 shrink-0 rounded-full border-0 p-0 leading-none transition-transform active:scale-95 focus:outline-none focus:ring-0"
           aria-label="Open profile details"
         >
-          <img className='admin-glow w-10 h-10 rounded-full object-cover ring-2 ring-white/30' src={imageUrl || "img/admin.png"} onError={(event) => { event.currentTarget.src = "img/admin.png"; }} alt="Admin profile" width="40" height="40" decoding="async" />
+          <img className='admin-glow w-10 h-10 rounded-full object-cover ring-2 ring-white/30' src={imageUrl || "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/shared/user-e7fe177ad146?_a=BAMASyJv0"} onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} alt="Admin profile" width="40" height="40" decoding="async" />
         </button>
 
         {showProfileCard && (

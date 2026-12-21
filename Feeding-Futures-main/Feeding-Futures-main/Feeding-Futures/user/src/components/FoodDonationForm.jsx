@@ -179,7 +179,7 @@ const FoodDonationForm = () => {
                                         className="hidden"
                                     />
                                     <img
-                                        src="img/raw-food.png"
+                                        src="https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/raw-food?_a=BAMASyJv0"
                                         loading="lazy"
                                         decoding="async"
                                         alt="raw-food"
@@ -198,7 +198,7 @@ const FoodDonationForm = () => {
                                         className="hidden"
                                     />
                                     <img
-                                        src="img/cooked-food.png"
+                                        src="https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/cooked-food?_a=BAMASyJv0"
                                         loading="lazy"
                                         decoding="async"
                                         alt="cooked-food"
@@ -217,7 +217,7 @@ const FoodDonationForm = () => {
                                         className="hidden"
                                     />
                                     <img
-                                        src="img/packed-food.png"
+                                        src="https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/packed-food?_a=BAMASyJv0"
                                         loading="lazy"
                                         decoding="async"
                                         alt="packed-food"

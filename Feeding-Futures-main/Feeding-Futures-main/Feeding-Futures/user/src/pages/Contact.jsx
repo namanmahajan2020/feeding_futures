@@ -54,7 +54,7 @@ const accordionData = [
         <p>2. Fill the details.</p>
         <p>3. Click on submit.</p>
         <img
-          src="img/mobile.jpg"
+          src="https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/mobile?_a=BAMASyJv0"
           alt="mobile instruction"
           loading="lazy"
           decoding="async"

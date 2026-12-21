@@ -14,19 +14,19 @@ const Home = () => {
 
   const works = [
     {
-      img: "img/p1.jpeg",
+      img: "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/p1?_a=BAMASyJv0",
       alt: "Work 1",
       title: "Joy In Every Plate",
       text: "Fresh rescued meals served to children with care and dignity.",
     },
     {
-      img: "img/p4.jpeg",
+      img: "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/p4?_a=BAMASyJv0",
       alt: "Work 2",
       title: "Stronger Communities",
       text: "Volunteers and partners coordinate to deliver food quickly.",
     },
     {
-      img: "img/p3.jpeg",
+      img: "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/p3?_a=BAMASyJv0",
       alt: "Work 3",
       title: "Food To Futures",
       text: "Every surplus meal becomes support for someone who needs it.",
@@ -41,11 +41,11 @@ const Home = () => {
   const swipeStartX = useRef(null);
   const loadingChars = "LOADING".split("");
   const loaderFrames = [
-    "/img/loading1.png",
-    "/img/loading2.png",
-    "/img/loading3.png",
-    "/img/loading4.png",
-    "/img/loading5.png",
+    "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/loading1?_a=BAMASyJv0",
+    "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/loading2?_a=BAMASyJv0",
+    "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/loading3?_a=BAMASyJv0",
+    "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/loading4?_a=BAMASyJv0",
+    "https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/loading5?_a=BAMASyJv0",
   ];
 
   const nextQuote = () => setActiveQuote((prev) => (prev + 1) % quotes.length);
@@ -215,7 +215,7 @@ const Home = () => {
       <section className="w-full pt-20 sm:pt-[4.5rem] sm:-mt-[4.5rem]">
         <div
           className="hidden sm:flex h-[90vh] w-full bg-cover bg-center items-center justify-center"
-          style={{ backgroundImage: "url('img/coverimage.jpeg')" }}
+          style={{ backgroundImage: "url('https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/coverimage?_a=BAMASyJv0')" }}
         >
           <div className="mx-6 mt-12 w-full max-w-2xl rounded-3xl border border-white/40 bg-white/15 px-8 py-5 text-center text-white shadow-[0_24px_60px_rgba(15,23,42,0.26)] backdrop-blur-md lg:mt-20 lg:max-w-3xl">
             <p className="text-xs uppercase tracking-[0.26em] text-green-300/95 lg:text-sm">
@@ -231,7 +231,7 @@ const Home = () => {
         </div>
         <div className="sm:hidden px-2">
           <img
-            src="img/coverimage.jpeg"
+            src="https://res.cloudinary.com/df0gezzy9/image/upload/c_limit,h_1600,w_1600/f_auto,q_auto/v1/feeding-futures/user/img/coverimage?_a=BAMASyJv0"
             alt="Children sharing food"
             className="w-full h-auto rounded-2xl object-cover"
           />
