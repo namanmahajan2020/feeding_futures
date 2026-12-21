@@ -1,0 +1,138 @@
+# Isolated E2E dependencies and backend. Never combine with production Compose files.
+# Start with: docker compose -p feeding-futures-e2e -f docker-compose.e2e.yml --env-file .env.e2e up -d --build
+name: feeding-futures-e2e
+
+services:
+  e2e-mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    command: ["mongod", "--bind_ip_all"]
+    volumes:
+      - feeding-futures-e2e-mongo:/data/db
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  e2e-redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - feeding-futures-e2e-redis:/data
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  e2e-mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1028:1025"
+      - "127.0.0.1:8028:8025"
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  e2e-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: feeding-futures-e2e-api:local
+    command: ["node", "server.js"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5180:5000"
+    environment:
+      NODE_ENV: test
+      PORT: "5000"
+      API_INSTANCE_ID: e2e-api
+      MONGO_URI: mongodb://e2e-mongo:27017/feeding_futures_e2e
+      REDIS_URL: redis://e2e-redis:6379
+      EMAIL_QUEUE_PREFIX: feeding-futures-e2e-
+      FRONTEND_URLS: http://localhost:5173,http://localhost:5174,http://localhost:5175
+      ALLOW_VERCEL_PREVIEWS: "false"
+      TRUST_PROXY_HOPS: "0"
+      SMTP_HOST: e2e-mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      EMAIL_FROM: feeding-futures-e2e@localhost
+      EMAIL_FROM_NAME: Feeding Futures E2E
+      JWT_SECRET: ${E2E_JWT_SECRET:?Copy .env.e2e.example to .env.e2e and set E2E_JWT_SECRET}
+      OTP_HASH_SECRET: ${E2E_OTP_HASH_SECRET:?Set E2E_OTP_HASH_SECRET in .env.e2e}
+      ADMIN_EMAIL: ${E2E_ADMIN_EMAIL:?Set E2E_ADMIN_EMAIL in .env.e2e}
+      ADMIN_PASSWORD_HASH: ${E2E_ADMIN_PASSWORD_HASH:?Set E2E_ADMIN_PASSWORD_HASH in .env.e2e}
+      CLOUDINARY_CLOUD_NAME: ${E2E_CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${E2E_CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${E2E_CLOUDINARY_API_SECRET:-}
+    depends_on:
+      e2e-mongo:
+        condition: service_healthy
+      e2e-redis:
+        condition: service_healthy
+      e2e-mailpit:
+        condition: service_healthy
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+
+  e2e-worker:
+    image: feeding-futures-e2e-api:local
+    command: ["node", "workers/emailWorker.js"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: test
+      MONGO_URI: mongodb://e2e-mongo:27017/feeding_futures_e2e
+      REDIS_URL: redis://e2e-redis:6379
+      EMAIL_QUEUE_PREFIX: feeding-futures-e2e-
+      SMTP_HOST: e2e-mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      EMAIL_FROM: feeding-futures-e2e@localhost
+      EMAIL_FROM_NAME: Feeding Futures E2E
+      JWT_SECRET: ${E2E_JWT_SECRET:?Set E2E_JWT_SECRET in .env.e2e}
+      OTP_HASH_SECRET: ${E2E_OTP_HASH_SECRET:?Set E2E_OTP_HASH_SECRET in .env.e2e}
+      CLOUDINARY_CLOUD_NAME: ${E2E_CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${E2E_CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${E2E_CLOUDINARY_API_SECRET:-}
+    depends_on:
+      e2e-api:
+        condition: service_healthy
+      e2e-redis:
+        condition: service_healthy
+      e2e-mailpit:
+        condition: service_healthy
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "node", "scripts/workerHealthcheck.js"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  default:
+    name: feeding-futures-e2e
+    driver: bridge
+
+volumes:
+  feeding-futures-e2e-mongo:
+    name: feeding-futures-e2e-mongo
+  feeding-futures-e2e-redis:
+    name: feeding-futures-e2e-redis
