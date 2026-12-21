@@ -79,7 +79,7 @@ const Header = () => {
           className="h-10 w-10 shrink-0 rounded-full border-0 p-0 leading-none transition-transform active:scale-95 focus:outline-none focus:ring-0"
           aria-label="Open profile details"
         >
-          <img className='admin-glow w-10 h-10 rounded-full object-cover ring-2 ring-white/30' src="img/admin.png" alt="profile pic" />
+          <img className='admin-glow w-10 h-10 rounded-full object-cover ring-2 ring-white/30' src="img/admin.png" alt="profile pic" width="40" height="40" decoding="async" />
         </button>
 
         {showProfileCard && (

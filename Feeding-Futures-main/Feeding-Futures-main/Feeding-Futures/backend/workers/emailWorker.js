@@ -91,14 +91,14 @@ async function recoverPendingNotifications() {
   }
 }
 
-await recoverPendingNotifications();
-const recoveryTimer = setInterval(() => recoverPendingNotifications().catch((error) => {
+if (process.env.SKIP_NOTIFICATION_RECOVERY !== "true") await recoverPendingNotifications();
+const recoveryTimer = process.env.SKIP_NOTIFICATION_RECOVERY === "true" ? null : setInterval(() => recoverPendingNotifications().catch((error) => {
   console.error(JSON.stringify({ level: "error", event: "notification_recovery_failed", errorName: error?.name || "Error" }));
 }), 30000);
 
 async function shutdown(signal) {
   console.log(JSON.stringify({ level: "info", event: "email_worker_shutdown", signal }));
-  clearInterval(recoveryTimer);
+  if (recoveryTimer) clearInterval(recoveryTimer);
   clearInterval(heartbeatTimer);
   await Promise.allSettled([otpWorker.close(), notificationWorker.close(), otpConnection.quit(), notificationConnection.quit(), closeQueues(), mongoose.disconnect()]);
   process.exit(0);

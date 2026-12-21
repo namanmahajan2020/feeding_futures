@@ -59,7 +59,7 @@ const Profile = () => {
             <h2 className="flex items-center text-2xl font-semibold text-gray-800 sm:text-3xl sm:font-semibold sm:text-slate-900">
               <span className="mr-3 inline-flex rounded-full bg-[linear-gradient(135deg,#22c55e,#06b6d4)] p-[2px]">
                 <span className="inline-flex rounded-full bg-white p-1">
-                  <img src="img/user.png" alt="user" className="h-8 w-8 sm:h-10 sm:w-10" />
+                  <img src="img/user.png" alt="user" width="40" height="40" decoding="async" className="h-8 w-8 sm:h-10 sm:w-10" />
                 </span>
               </span>
               Your Profile
