@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { API_BASE_URL } from "../config/api.js";
 import { NavLink } from "react-router-dom";
 import {
   FaEnvelope,
@@ -114,7 +115,7 @@ function Contact() {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/feedback`,
+        `${API_BASE_URL}/api/feedback`,
         {
           method: "POST",
           headers: {

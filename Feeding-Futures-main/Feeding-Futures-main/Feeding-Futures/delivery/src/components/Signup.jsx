@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../config/api.js";
 
 const inputClassName =
   "w-full rounded-2xl border border-cyan-200 bg-white/90 px-4 py-3.5 text-sm text-slate-800 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-100";
@@ -161,8 +162,8 @@ const AuthForm = ({ onLogin }) => {
 
     try {
       const url = isSignup
-        ? `${import.meta.env.VITE_API_BASE_URL}/api/delivery/signup`
-        : `${import.meta.env.VITE_API_BASE_URL}/api/delivery/login`;
+        ? `${API_BASE_URL}/api/delivery/signup`
+        : `${API_BASE_URL}/api/delivery/login`;
 
       const res = await axios.post(url, formData);
       setSuccess(res.data.message);
@@ -179,7 +180,7 @@ const AuthForm = ({ onLogin }) => {
         navigate("/orders");
       } else if (isSignup) {
         const loginRes = await axios.post(
-          `${import.meta.env.VITE_API_BASE_URL}/api/delivery/login`,
+          `${API_BASE_URL}/api/delivery/login`,
           {
             email: formData.email,
             password: formData.password,

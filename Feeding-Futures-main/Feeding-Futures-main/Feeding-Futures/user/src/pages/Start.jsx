@@ -1,4 +1,5 @@
 import React from 'react';
+import { ADMIN_APP_URL, DELIVERY_APP_URL } from "../config/api.js";
 import { NavLink } from "react-router-dom";
 const Start = () => {
   return (
@@ -24,7 +25,7 @@ const Start = () => {
         </NavLink>
 
         <a
-          onClick={() => (window.location.href = import.meta.env.VITE_API_ADMIN)}
+          onClick={() => (window.location.href = ADMIN_APP_URL)}
           className="bg-[#058547] cursor-pointer font-semibold text-white px-11 py-2.5 tracking-[2px] text-xl transition-all duration-200"
           style={{ letterSpacing: '2px' }}
           onMouseEnter={e => (e.currentTarget.style.letterSpacing = '6px')}
@@ -34,7 +35,7 @@ const Start = () => {
         </a>
 
         <a
-          onClick={() => (window.location.href = import.meta.env.VITE_API_DELIVERY)}
+          onClick={() => (window.location.href = DELIVERY_APP_URL)}
           className="bg-[#06C167] font-normal cursor-pointer text-white px-13 py-2.5 tracking-[2px] text-2xl transition-all duration-200"
           style={{ letterSpacing: '2px' }}
           onMouseEnter={e => (e.currentTarget.style.letterSpacing = '6px')}

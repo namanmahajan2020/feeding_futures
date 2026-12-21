@@ -149,7 +149,7 @@ const AdminLogin = () => {
 
               <button
                 type="button"
-                onClick={() => (window.location.href = import.meta.env.VITE_API_START)}
+                onClick={() => (window.location.href = import.meta.env.VITE_API_START || "http://localhost:8080")}
                 className="admin-interactive w-full rounded-2xl border border-white/20 px-5 py-3 text-sm font-semibold text-emerald-50/90 transition hover:bg-white/8"
               >
                 Not an admin? Go back

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config/api.js";
 import {
   UserPlus,
   Package,
@@ -48,7 +49,7 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
 
   useEffect(() => {
     if (!isLoggedIn) { setProfileImage(""); return; }
-    fetch(`${import.meta.env.VITE_API_BASE_URL}/api/delivery/me/profile`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } })
+    fetch(`${API_BASE_URL}/api/delivery/me/profile`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } })
       .then((response) => response.ok ? response.json() : null).then((data) => setProfileImage(data?.user?.imageUrl || "")).catch(() => {});
   }, [isLoggedIn]);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
@@ -57,7 +58,7 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
     if (!file) return;
     const body = new FormData(); body.append("image", file); setImageBusy(true); setImageProgress(0);
     try {
-      const { data } = await axios.put(`${import.meta.env.VITE_API_BASE_URL}/api/delivery/me/image`, body, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` }, onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0) });
+      const { data } = await axios.put(`${API_BASE_URL}/api/delivery/me/image`, body, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` }, onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0) });
       setProfileImage(data.imageUrl);
       setPendingImage(null);
     } catch (error) { window.alert(error.message || "Profile image upload failed."); }
@@ -66,7 +67,7 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
   const removeProfileImage = async () => {
     setImageBusy(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/delivery/me/image`, { method: "DELETE", headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
+      const response = await fetch(`${API_BASE_URL}/api/delivery/me/image`, { method: "DELETE", headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Profile image could not be removed");
       setProfileImage("");

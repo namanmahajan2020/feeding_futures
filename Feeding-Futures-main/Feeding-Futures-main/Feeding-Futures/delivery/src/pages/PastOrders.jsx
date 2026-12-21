@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { FaStar } from "react-icons/fa";
 import { PastOrdersSkeleton } from "../components/Skeletons.jsx";
+import { API_BASE_URL } from "../config/api.js";
 
 const PastOrder = () => {
   const [orders, setOrders] = useState([]);
@@ -24,7 +25,7 @@ const PastOrder = () => {
 
     const fetchOrders = async () => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
+        const response = await fetch(`${API_BASE_URL}/api/food-donation`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
         if (!response.ok) throw new Error("Failed to fetch orders");
 
         const data = await response.json();
@@ -139,7 +140,7 @@ const PastOrder = () => {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/food-donation/rate/${orderId}`,
+        `${API_BASE_URL}/api/food-donation/rate/${orderId}`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` },

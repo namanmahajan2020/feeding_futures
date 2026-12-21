@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from "../config/api.js";
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -61,7 +62,7 @@ const FoodDonationForm = () => {
 
         try {
             if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
-            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation`, {
+            const response = await fetch(`${API_BASE_URL}/api/food-donation`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -76,7 +77,7 @@ const FoodDonationForm = () => {
                 if (image && data.donation?._id) {
                     const imageBody = new FormData(); imageBody.append("image", image);
                     try {
-                        await axios.put(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation/${data.donation._id}/image`, imageBody, {
+                        await axios.put(`${API_BASE_URL}/api/food-donation/${data.donation._id}/image`, imageBody, {
                             headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` },
                             onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0),
                         });

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { FaClock, FaSyncAlt, FaCheck } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { OrdersSkeleton } from "../components/Skeletons.jsx";
+import { API_BASE_URL } from "../config/api.js";
 
 const Orders = () => {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ useEffect(() => {
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
+        const response = await fetch(`${API_BASE_URL}/api/food-donation`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
         if (!response.ok) throw new Error("Failed to fetch orders");
         const data = await response.json();
         const sorted = data.sort(
@@ -208,7 +209,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/food-donation/${id}/status`,
+        `${API_BASE_URL}/api/food-donation/${id}/status`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` },

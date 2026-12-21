@@ -10,6 +10,7 @@ import { createRateLimitRedisConnection } from "./config/redis.js";
 import { createAdminReadCacheMiddleware } from "./middleware/adminReadCache.js";
 import { closeQueues, notificationEmailQueue, otpEmailQueue } from "./queues/emailQueues.js";
 import { createRedisJsonCache, invalidateRedisJsonCache } from "./middleware/redisJsonCache.js";
+import { noStoreApiResponse } from "./middleware/apiCachePolicy.js";
 
 import userRoutes from "./routes/userRoutes.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
@@ -150,6 +151,7 @@ app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json({ limit: "32kb" }));
+app.use(["/api", "/health"], noStoreApiResponse);
 
 const makeLimiter = (windowMs, limit, message, prefix, keyGenerator) => rateLimit({
   windowMs,

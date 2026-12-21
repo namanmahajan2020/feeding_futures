@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../config/api.js";
 import { completeOtpAuthentication, requestOtpChallenge, requestOtpResend } from "../utils/otpVerificationResponse.js";
 
 const inputClassName =
@@ -178,8 +179,8 @@ const AuthForm = () => {
 
     try {
       const url = isSignup
-        ? `${import.meta.env.VITE_API_BASE_URL}/api/users/signup`
-        : `${import.meta.env.VITE_API_BASE_URL}/api/users/login`;
+        ? `${API_BASE_URL}/api/users/signup`
+        : `${API_BASE_URL}/api/users/login`;
 
       const challenge = await requestOtpChallenge(() => axios.post(url, formData));
       setOtpPurpose(challenge.purpose);
@@ -198,7 +199,7 @@ const AuthForm = () => {
     setIsProcessing(true);
     setError("");
     try {
-      const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/verify`, {
+      const response = await axios.post(`${API_BASE_URL}/api/users/otp/verify`, {
         email: formData.email,
         purpose: otpPurpose,
         otp,
@@ -216,7 +217,7 @@ const AuthForm = () => {
     setIsProcessing(true);
     setError("");
     try {
-      const response = await requestOtpResend(() => axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose }));
+      const response = await requestOtpResend(() => axios.post(`${API_BASE_URL}/api/users/otp/resend`, { email: formData.email, purpose: otpPurpose }));
       setResendSeconds(60);
       setSuccess(response.message);
     } catch (err) {

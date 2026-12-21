@@ -44,6 +44,22 @@ async function migrate() {
 
   const files = [];
   for (const app of apps) await discover(path.join(projectRoot, app), app, files);
+  let manifest = { version: 1, updatedAt: null, files: {} };
+  try { manifest = JSON.parse(await fs.readFile(manifestPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
+  manifest.files ||= {};
+  if (!files.length) {
+    const entries = Object.values(manifest.files);
+    const urls = [...new Set(entries.filter((entry) => entry.status === "uploaded").map((entry) => entry.secureUrl).filter(Boolean))];
+    const results = await Promise.all(urls.map(async (url) => ({ url, ...(await verifyUrl(url)) })));
+    const failures = results.filter((result) => !result.ok);
+    manifest.updatedAt = new Date().toISOString();
+    manifest.summary = { discovered: 0, existingMappings: entries.length, mappedUploaded: entries.filter((entry) => entry.status === "uploaded").length, uniqueAssets: new Set(entries.map((entry) => entry.publicId)).size, verifiedUrls: results.length - failures.length, verificationFailures: failures.length, localReferencesReplaced: 0 };
+    await saveManifest(manifest);
+    console.log(JSON.stringify(manifest.summary, null, 2));
+    console.log("No source images remain; manifest-only verification completed without uploading or rewriting sources.");
+    if (failures.length) process.exitCode = 1;
+    return;
+  }
   const duplicateAppsByHash = new Map();
   for (const file of files) {
     const buffer = await fs.readFile(file.absolutePath);
@@ -59,11 +75,7 @@ async function migrate() {
     if (!canonicalPublicIds.has(file.sha256)) canonicalPublicIds.set(file.sha256, deterministicPublicId(file, duplicateAppsByHash.get(file.sha256).apps.size > 1));
   }
 
-  let manifest = { version: 1, updatedAt: null, files: {} };
-  try { manifest = JSON.parse(await fs.readFile(manifestPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
-  manifest.files ||= {};
-
-  const probeFile = files.find((file) => file.relativePath === "user/public/img/user.png");
+  const probeFile = files[0];
   if (!probeFile) throw new Error("The existing profile image selected for the Cloudinary test upload was not found");
   const probePublicId = canonicalPublicIds.get(probeFile.sha256);
   const probeUrl = cloudinary.url(probePublicId, { secure: true, resource_type: "image", transformation: [{ width: 1600, height: 1600, crop: "limit" }, { quality: "auto", fetch_format: "auto" }] });

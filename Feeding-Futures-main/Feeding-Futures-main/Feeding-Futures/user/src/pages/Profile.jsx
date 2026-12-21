@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from "../config/api.js";
 import { LogOut } from "lucide-react";
 
 const Profile = () => {
@@ -23,7 +24,7 @@ const Profile = () => {
       navigate("/signup");
     } else {
       fetchDonations();
-      axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/users/me/profile`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } })
+      axios.get(`${API_BASE_URL}/api/users/me/profile`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } })
         .then(({ data }) => setImageUrl(data.user?.imageUrl || "")).catch(() => {});
     }
   }, []);
@@ -31,7 +32,7 @@ const Profile = () => {
   const fetchDonations = async () => {
     try {
       const res = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/api/food-donation/get`,
+        `${API_BASE_URL}/api/food-donation/get`,
         {
           email: localStorage.getItem("email"),
         },
@@ -55,7 +56,7 @@ const Profile = () => {
     const body = new FormData(); body.append("image", file);
     setImageBusy(true); setImageProgress(0);
     try {
-      const { data } = await axios.put(`${import.meta.env.VITE_API_BASE_URL}/api/users/me/image`, body, {
+      const { data } = await axios.put(`${API_BASE_URL}/api/users/me/image`, body, {
         headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` },
         onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0),
       });
@@ -66,13 +67,13 @@ const Profile = () => {
   };
   const removeProfileImage = async () => {
     setImageBusy(true);
-    try { await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/api/users/me/image`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } }); setImageUrl(""); }
+    try { await axios.delete(`${API_BASE_URL}/api/users/me/image`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } }); setImageUrl(""); }
     catch (error) { window.alert(error.response?.data?.message || "Profile image could not be removed."); }
     finally { setImageBusy(false); }
   };
   const removeDonationImage = async (donationId) => {
     try {
-      await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation/${donationId}/image`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
+      await axios.delete(`${API_BASE_URL}/api/food-donation/${donationId}/image`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
       setDonations((current) => current.map((item) => item._id === donationId ? { ...item, imageUrl: "" } : item));
     } catch (error) { window.alert(error.response?.data?.message || "Donation photo could not be removed."); }
   };
