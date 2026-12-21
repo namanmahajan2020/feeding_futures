@@ -231,6 +231,9 @@ app.use((req, res) => res.status(404).json({ message: "Route not found", request
 app.use((error, req, res, _next) => {
   if (error?.type === "entity.too.large") return res.status(413).json({ message: "Request body is too large" });
   if (error?.message === "Not allowed by CORS") return res.status(403).json({ message: "Origin is not allowed" });
+  if (Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599) {
+    return res.status(error.status).json({ message: error.publicMessage || error.message || "Request could not be completed", requestId: req.requestId });
+  }
   console.error(JSON.stringify({ level: "error", event: "request_failed", requestId: req.requestId, errorName: error?.name || "Error" }));
   return res.status(500).json({ message: "Internal server error", requestId: req.requestId });
 });

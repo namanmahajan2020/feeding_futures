@@ -7,6 +7,9 @@ import DeliveryPartner from "../models/delivery.js";
 import { requireAuth, signToken } from "../middleware/auth.js";
 import { loginSchema, validateBody } from "../middleware/validation.js";
 import { findPage, getPagination, setPaginationHeaders } from "../utils/pagination.js";
+import AdminProfile from "../models/AdminProfile.js";
+import { receiveImage, validateImage } from "../middleware/imageUpload.js";
+import { deleteImage, replaceImage } from "../services/cloudinary.js";
 
 const router = express.Router();
 
@@ -37,6 +40,22 @@ router.post("/login", validateBody(loginSchema), async (req, res) => {
 });
 
 router.use(requireAuth("admin"));
+
+router.get("/profile", async (_req, res) => {
+  const profile = await AdminProfile.findById("configured-admin").select("imageUrl").lean();
+  return res.json({ imageUrl: profile?.imageUrl || "" });
+});
+router.put("/profile/image", receiveImage, validateImage, async (req, res) => {
+  const current = await AdminProfile.findById("configured-admin").select("imagePublicId").lean();
+  const expectedImage = current?.imagePublicId || "";
+  const { uploaded } = await replaceImage({ buffer: req.file.buffer, folder: "feeding-futures/admin", previousPublicId: current?.imagePublicId, update: (image) => AdminProfile.findOneAndUpdate({ _id: "configured-admin", $or: [{ imagePublicId: expectedImage }, { imagePublicId: { $exists: false } }] }, { $set: { imageUrl: image.url, imagePublicId: image.publicId } }, { upsert: true, new: true }).select("imageUrl").lean() });
+  return res.json({ imageUrl: uploaded.url });
+});
+router.delete("/profile/image", async (_req, res) => {
+  const profile = await AdminProfile.findByIdAndUpdate("configured-admin", { $set: { imageUrl: "", imagePublicId: "" } }, { new: false }).select("imagePublicId");
+  await deleteImage(profile?.imagePublicId).catch(() => {});
+  return res.json({ imageUrl: "" });
+});
 
 router.get("/users", async (req, res) => {
   const pagination = getPagination(req, { defaultLimit: 500 });

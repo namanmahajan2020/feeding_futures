@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -7,6 +8,10 @@ const FoodDonationForm = () => {
     const submissionKey = useRef(null);
     const [userEmail, setUserEmail] = useState(localStorage.getItem("email"));
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [image, setImage] = useState(null);
+    const [imageProgress, setImageProgress] = useState(0);
+    const imagePreview = React.useMemo(() => image ? URL.createObjectURL(image) : "", [image]);
+    useEffect(() => () => { if (imagePreview) URL.revokeObjectURL(imagePreview); }, [imagePreview]);
 
     // Listen to changes in the localStorage for the userEmail
     useEffect(() => {
@@ -68,6 +73,15 @@ const FoodDonationForm = () => {
 
             const data = await response.json();
             if (response.ok) {
+                if (image && data.donation?._id) {
+                    const imageBody = new FormData(); imageBody.append("image", image);
+                    try {
+                        await axios.put(`${import.meta.env.VITE_API_BASE_URL}/api/food-donation/${data.donation._id}/image`, imageBody, {
+                            headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` },
+                            onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0),
+                        });
+                    } catch { toast.error("Donation saved, but its image could not be uploaded. You can retry from your profile."); }
+                }
                 submissionKey.current = null;
                 toast.success("Donation submitted successfully!");
                 setFormData({
@@ -81,6 +95,7 @@ const FoodDonationForm = () => {
                     name: '',
                     email: userEmail,
                 });
+                setImage(null);
                 setTimeout(() => {
                     navigate("/"); // 👈 Redirect to home page after 5 seconds
                 }, 2000); // 5000ms = 5 seconds // 👈 Redirect to home page
@@ -227,6 +242,13 @@ const FoodDonationForm = () => {
                                 onChange={handleChange}
                                 required
                             />
+                        </div>
+
+                        <div className="mb-6">
+                            <label htmlFor="donation-image" className="mb-2 block text-lg font-medium text-black">Donation photo (JPEG, PNG or WebP, up to 5 MB):</label>
+                            <input id="donation-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={isSubmitting} onChange={(event) => setImage(event.target.files?.[0] || null)} className="w-full rounded-md border border-green-500 bg-gray-50 p-3" />
+                            {imagePreview && <div className="mt-3 flex items-start gap-3"><img src={imagePreview} alt="Donation preview" width="320" height="200" decoding="async" className="max-h-52 w-auto rounded-lg object-cover" /><button type="button" disabled={isSubmitting} onClick={() => setImage(null)} className="rounded border border-rose-300 px-3 py-2 text-sm text-rose-700">Remove photo</button></div>}
+                            {isSubmitting && image && <p className="mt-1 text-sm text-emerald-700">Submitting donation and image {imageProgress ? `${imageProgress}%` : "…"}</p>}
                         </div>
 
                         <p className="text-center text-2xl text-gray-700 font-semibold mb-1">Contact Details</p>

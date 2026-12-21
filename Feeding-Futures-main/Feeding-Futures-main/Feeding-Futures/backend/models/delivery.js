@@ -6,6 +6,8 @@ const deliverySchema = new mongoose.Schema({
   password: { type: String, required: true },
   gender: { type: String },
   location: { type: String },
+  imageUrl: { type: String, default: "" },
+  imagePublicId: { type: String, default: "" },
 }, { timestamps: true });
 
 deliverySchema.index({ createdAt: -1 });

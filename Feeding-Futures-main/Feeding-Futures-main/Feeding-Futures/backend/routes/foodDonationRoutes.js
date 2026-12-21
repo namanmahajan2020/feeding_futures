@@ -7,6 +7,8 @@ import { donationSchema, donationStatusSchema, ratingSchema, validateBody } from
 import { findPage, getPagination, setPaginationHeaders } from "../utils/pagination.js";
 import { randomUUID } from "node:crypto";
 import { enqueueDonationNotification } from "../services/notifications.js";
+import { receiveImage, validateImage } from "../middleware/imageUpload.js";
+import { deleteImage, replaceImage } from "../services/cloudinary.js";
 
 const router = express.Router();
 router.use(requireAuth("user", "delivery", "admin"));
@@ -50,6 +52,24 @@ router.get("/mine", requireAuth("user"), async (req, res) => {
   const result = await findPage(FoodDonation, { email: req.auth.email }, pagination, { createdAt: -1 });
   setPaginationHeaders(res, pagination, result.total);
   return res.json(result.data);
+});
+
+router.put("/:id/image", requireAuth("user"), receiveImage, validateImage, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
+  const current = await FoodDonation.findOne({ _id: req.params.id, email: req.auth.email }).select("imagePublicId").lean();
+  if (!current) return res.status(404).json({ message: "Donation not found" });
+  const expectedImage = current.imagePublicId || "";
+  const { uploaded } = await replaceImage({ buffer: req.file.buffer, folder: "feeding-futures/donations", previousPublicId: current.imagePublicId, update: (image) => FoodDonation.findOneAndUpdate({ _id: req.params.id, email: req.auth.email, $or: [{ imagePublicId: expectedImage }, { imagePublicId: { $exists: false } }] }, { $set: { imageUrl: image.url, imagePublicId: image.publicId } }, { new: true }).select("imageUrl").lean() });
+  return res.json({ imageUrl: uploaded.url });
+});
+
+router.delete("/:id/image", requireAuth("user", "admin"), async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid donation id" });
+  const filter = req.auth.role === "admin" ? { _id: req.params.id } : { _id: req.params.id, email: req.auth.email };
+  const donation = await FoodDonation.findOneAndUpdate(filter, { $set: { imageUrl: "", imagePublicId: "" } }, { new: false }).select("imagePublicId");
+  if (!donation) return res.status(404).json({ message: "Donation not found" });
+  await deleteImage(donation.imagePublicId).catch(() => {});
+  return res.json({ imageUrl: "" });
 });
 
 router.post("/get", requireAuth("user"), async (req, res) => {

@@ -1,16 +1,39 @@
 import express from "express";
 import User from "../models/User.js";
 import OtpChallenge from "../models/OtpChallenge.js";
-import { signToken } from "../middleware/auth.js";
+import { requireAuth, signToken } from "../middleware/auth.js";
 import { issueOtp, verifyOtp } from "../services/otp.js";
 import { completeEmailVerification } from "../services/emailVerification.js";
 import { beginUserLogin } from "../services/userLogin.js";
 import { loginSchema, otpRequestSchema, otpVerifySchema, signupSchema, validateBody } from "../middleware/validation.js";
+import { receiveImage, validateImage } from "../middleware/imageUpload.js";
+import { deleteImage, replaceImage } from "../services/cloudinary.js";
 
 const router = express.Router();
 const genericOtpMessage = "If the account can continue, an email will be sent when a code request is accepted. Check your inbox, including spam, or wait before requesting another code.";
 const duplicateEmailMessage = "An account with this email already exists. Please sign in or use another email address.";
 const publicUser = (user) => ({ _id: user._id, name: user.name, email: user.email, gender: user.gender, location: user.location, emailVerified: true, createdAt: user.createdAt });
+
+router.get("/me/profile", requireAuth("user"), async (req, res) => {
+  const user = await User.findById(req.auth.sub).select("name email gender location imageUrl").lean();
+  if (!user) return res.status(404).json({ message: "User not found" });
+  return res.json({ user });
+});
+
+router.put("/me/image", requireAuth("user"), receiveImage, validateImage, async (req, res) => {
+  const current = await User.findById(req.auth.sub).select("imagePublicId").lean();
+  if (!current) return res.status(404).json({ message: "User not found" });
+  const expectedImage = current.imagePublicId || "";
+  const { uploaded } = await replaceImage({ buffer: req.file.buffer, folder: "feeding-futures/users", previousPublicId: current.imagePublicId, update: (image) => User.findOneAndUpdate({ _id: req.auth.sub, $or: [{ imagePublicId: expectedImage }, { imagePublicId: { $exists: false } }] }, { $set: { imageUrl: image.url, imagePublicId: image.publicId } }, { new: true }).select("imageUrl").lean() });
+  return res.json({ imageUrl: uploaded.url });
+});
+
+router.delete("/me/image", requireAuth("user"), async (req, res) => {
+  const user = await User.findByIdAndUpdate(req.auth.sub, { $set: { imageUrl: "", imagePublicId: "" } }, { new: false }).select("imagePublicId");
+  if (!user) return res.status(404).json({ message: "User not found" });
+  await deleteImage(user.imagePublicId).catch(() => {});
+  return res.json({ imageUrl: "" });
+});
 
 router.post("/signup", validateBody(signupSchema), async (req, res) => {
   const { name, email, password, gender, location } = req.body;

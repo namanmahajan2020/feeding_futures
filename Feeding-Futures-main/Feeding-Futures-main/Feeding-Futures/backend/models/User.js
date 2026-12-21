@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true },
     gender: { type: String, required: true },
     location: { type: String, required: true },
+    imageUrl: { type: String, default: "" },
+    imagePublicId: { type: String, default: "" },
     emailVerified: { type: Boolean, default: false },
     emailVerifiedAt: { type: Date, default: null },
   },

@@ -14,6 +14,8 @@ const foodDonationSchema = new mongoose.Schema({
   email: { type: String, required: true },
   status: { type: String, default: "Pending", enum: ["Pending", "Collected", "Processing"] }, // ✅ must be inside schema
   rating: { type: Number, default: 0 },
+  imageUrl: { type: String, default: "" },
+  imagePublicId: { type: String, default: "" },
   deliveryPartner: { type: String, default: "" },
   idempotencyKey: { type: String, select: false },
   statusHistory: [{

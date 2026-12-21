@@ -224,6 +224,8 @@ const PastOrder = () => {
                       </h3>
                     </div>
 
+                    {order.imageUrl && <img src={order.imageUrl} alt={`${order.foodname} donation`} width="640" height="360" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} className="mb-4 max-h-60 w-full rounded-lg object-cover" />}
+
                     <div className="space-y-2 text-sm">
                       <div><span className="font-semibold text-gray-700">Meal :</span> <span className="text-gray-600">{order.meal}</span></div>
                       <div><span className="font-semibold text-gray-700">Category :</span> <span className="text-gray-600">{order.category}</span></div>

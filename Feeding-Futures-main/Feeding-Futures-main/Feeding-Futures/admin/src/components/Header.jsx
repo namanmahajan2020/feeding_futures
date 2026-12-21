@@ -2,12 +2,35 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { AppContext } from './AppContext'; // Assuming the context is exported
 import { clearAdminSession } from '../api.js';
+import { api } from '../api.js';
 
 const Header = () => {
   const { isDarkMode, setIsLoggedIn } = useContext(AppContext);
   const [showProfileCard, setShowProfileCard] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageBusy, setImageBusy] = useState(false);
+  const [pendingImage, setPendingImage] = useState(null);
+  const [imageProgress, setImageProgress] = useState(0);
+  const previewUrl = React.useMemo(() => pendingImage ? URL.createObjectURL(pendingImage) : "", [pendingImage]);
   const profileRef = useRef(null);
+
+  useEffect(() => { api.get("/api/admin/profile").then(({ data }) => setImageUrl(data.imageUrl || "")).catch(() => {}); }, []);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  const uploadImage = async () => {
+    const file = pendingImage;
+    if (!file) return;
+    const body = new FormData(); body.append("image", file); setImageBusy(true); setImageProgress(0);
+    try { const { data } = await api.put("/api/admin/profile/image", body, { onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0) }); setImageUrl(data.imageUrl); setPendingImage(null); }
+    catch (error) { window.alert(error.response?.data?.message || "Admin photo upload failed."); }
+    finally { setImageBusy(false); }
+  };
+  const removeImage = async () => {
+    setImageBusy(true);
+    try { await api.delete("/api/admin/profile/image"); setImageUrl(""); }
+    catch (error) { window.alert(error.response?.data?.message || "Admin photo could not be removed."); }
+    finally { setImageBusy(false); }
+  };
 
   const handleLogout = () => {
     clearAdminSession();
@@ -79,7 +102,7 @@ const Header = () => {
           className="h-10 w-10 shrink-0 rounded-full border-0 p-0 leading-none transition-transform active:scale-95 focus:outline-none focus:ring-0"
           aria-label="Open profile details"
         >
-          <img className='admin-glow w-10 h-10 rounded-full object-cover ring-2 ring-white/30' src="img/admin.png" alt="profile pic" width="40" height="40" decoding="async" />
+          <img className='admin-glow w-10 h-10 rounded-full object-cover ring-2 ring-white/30' src={imageUrl || "img/admin.png"} onError={(event) => { event.currentTarget.src = "img/admin.png"; }} alt="Admin profile" width="40" height="40" decoding="async" />
         </button>
 
         {showProfileCard && (
@@ -91,6 +114,9 @@ const Header = () => {
             }`}
           >
             <p className="text-sm font-semibold sm:hidden">Naman Mahajan</p>
+            <label className="mt-2 block cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 text-center text-xs text-white">{imageBusy ? `Uploading ${imageProgress}%` : "Upload / replace photo"}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={imageBusy} onChange={(event) => { setPendingImage(event.target.files?.[0] || null); event.target.value = ""; }} /></label>
+            {previewUrl && <div className="mt-2 flex items-center gap-2"><img src={previewUrl} alt="Admin photo preview" width="56" height="56" className="h-14 w-14 rounded-full object-cover" /><button type="button" disabled={imageBusy} onClick={uploadImage} className="rounded bg-emerald-700 px-2 py-1 text-xs text-white">Save</button><button type="button" disabled={imageBusy} onClick={() => setPendingImage(null)} className="text-xs">Cancel</button></div>}
+            {imageUrl && <button type="button" onClick={removeImage} disabled={imageBusy} className="mt-2 w-full rounded-lg border px-3 py-2 text-xs">Remove photo</button>}
             {!showLogoutConfirm ? (
               <button
                 type="button"

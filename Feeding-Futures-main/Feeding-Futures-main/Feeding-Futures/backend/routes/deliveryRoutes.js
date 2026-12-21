@@ -3,8 +3,32 @@ import bcrypt from "bcryptjs";
 import DeliveryPartner from "../models/delivery.js";
 import { signToken } from "../middleware/auth.js";
 import { loginSchema, signupSchema, validateBody } from "../middleware/validation.js";
+import { requireAuth } from "../middleware/auth.js";
+import { receiveImage, validateImage } from "../middleware/imageUpload.js";
+import { deleteImage, replaceImage } from "../services/cloudinary.js";
 
 const router = express.Router();
+
+router.get("/me/profile", requireAuth("delivery"), async (req, res) => {
+  const partner = await DeliveryPartner.findById(req.auth.sub).select("name email gender location imageUrl").lean();
+  if (!partner) return res.status(404).json({ message: "Delivery partner not found" });
+  return res.json({ user: partner });
+});
+
+router.put("/me/image", requireAuth("delivery"), receiveImage, validateImage, async (req, res) => {
+  const current = await DeliveryPartner.findById(req.auth.sub).select("imagePublicId").lean();
+  if (!current) return res.status(404).json({ message: "Delivery partner not found" });
+  const expectedImage = current.imagePublicId || "";
+  const { uploaded } = await replaceImage({ buffer: req.file.buffer, folder: "feeding-futures/delivery-partners", previousPublicId: current.imagePublicId, update: (image) => DeliveryPartner.findOneAndUpdate({ _id: req.auth.sub, $or: [{ imagePublicId: expectedImage }, { imagePublicId: { $exists: false } }] }, { $set: { imageUrl: image.url, imagePublicId: image.publicId } }, { new: true }).select("imageUrl").lean() });
+  return res.json({ imageUrl: uploaded.url });
+});
+
+router.delete("/me/image", requireAuth("delivery"), async (req, res) => {
+  const partner = await DeliveryPartner.findByIdAndUpdate(req.auth.sub, { $set: { imageUrl: "", imagePublicId: "" } }, { new: false }).select("imagePublicId");
+  if (!partner) return res.status(404).json({ message: "Delivery partner not found" });
+  await deleteImage(partner.imagePublicId).catch(() => {});
+  return res.json({ imageUrl: "" });
+});
 
 // ------------------------
 // DELIVERY PARTNER SIGNUP

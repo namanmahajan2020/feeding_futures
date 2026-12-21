@@ -30,6 +30,10 @@ const renderCellValue = (item, col) => {
     return item[col.field] ? `${item[col.field]} kg` : "—";
   }
 
+  if (col.field === "imageUrl") {
+    return item.imageUrl ? <img src={item.imageUrl} alt="Donation" width="72" height="56" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} className="h-14 w-[72px] rounded object-cover" /> : "—";
+  }
+
   return item[col.field] || "—";
 };
 

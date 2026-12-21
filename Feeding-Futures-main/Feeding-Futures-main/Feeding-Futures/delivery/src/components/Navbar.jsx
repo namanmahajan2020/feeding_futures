@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import axios from "axios";
 import {
   UserPlus,
   Package,
@@ -17,6 +18,11 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [userName, setUserName] = useState("");
+  const [profileImage, setProfileImage] = useState("");
+  const [imageBusy, setImageBusy] = useState(false);
+  const [pendingImage, setPendingImage] = useState(null);
+  const [imageProgress, setImageProgress] = useState(0);
+  const previewUrl = React.useMemo(() => pendingImage ? URL.createObjectURL(pendingImage) : "", [pendingImage]);
   const logoutConfirmRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,6 +45,34 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
   useEffect(() => {
     syncUserName();
   }, [isLoggedIn, location.pathname, isMenuOpen]);
+
+  useEffect(() => {
+    if (!isLoggedIn) { setProfileImage(""); return; }
+    fetch(`${import.meta.env.VITE_API_BASE_URL}/api/delivery/me/profile`, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } })
+      .then((response) => response.ok ? response.json() : null).then((data) => setProfileImage(data?.user?.imageUrl || "")).catch(() => {});
+  }, [isLoggedIn]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+  const uploadProfileImage = async () => {
+    const file = pendingImage;
+    if (!file) return;
+    const body = new FormData(); body.append("image", file); setImageBusy(true); setImageProgress(0);
+    try {
+      const { data } = await axios.put(`${import.meta.env.VITE_API_BASE_URL}/api/delivery/me/image`, body, { headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` }, onUploadProgress: (event) => setImageProgress(event.total ? Math.round(event.loaded / event.total * 100) : 0) });
+      setProfileImage(data.imageUrl);
+      setPendingImage(null);
+    } catch (error) { window.alert(error.message || "Profile image upload failed."); }
+    finally { setImageBusy(false); }
+  };
+  const removeProfileImage = async () => {
+    setImageBusy(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/delivery/me/image`, { method: "DELETE", headers: { Authorization: `Bearer ${sessionStorage.getItem("authToken") || ""}` } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Profile image could not be removed");
+      setProfileImage("");
+    } catch (error) { window.alert(error.message || "Profile image could not be removed."); }
+    finally { setImageBusy(false); }
+  };
 
   useEffect(() => {
     if (!showLogoutConfirm) return undefined;
@@ -180,6 +214,12 @@ const Header = ({ isLoggedIn = false, onLogout }) => {
                   <span className="text-sm font-semibold text-gray-700 ml-4">
                     Hi, {userName || "User"}
                   </span>
+                  <label title="Upload delivery profile photo" className="relative h-10 w-10 cursor-pointer overflow-hidden rounded-full border-2 border-emerald-500 bg-white">
+                    <img src={profileImage || "img/user.png"} onError={(event) => { event.currentTarget.src = "img/user.png"; }} alt="Delivery profile" width="40" height="40" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={imageBusy} className="sr-only" onChange={(event) => { setPendingImage(event.target.files?.[0] || null); event.target.value = ""; }} />
+                  </label>
+                  {profileImage && <button type="button" disabled={imageBusy} onClick={removeProfileImage} className="text-xs text-rose-700">Remove photo</button>}
+                  {previewUrl && <div className="absolute right-0 top-full z-20 mt-2 flex w-52 items-center gap-2 rounded-lg border bg-white p-2 shadow"><img src={previewUrl} alt="Delivery photo preview" width="48" height="48" className="h-12 w-12 rounded-full object-cover" /><button type="button" disabled={imageBusy} onClick={uploadProfileImage} className="rounded bg-emerald-700 px-2 py-1 text-xs text-white">{imageBusy ? `${imageProgress}%` : "Save"}</button><button type="button" disabled={imageBusy} onClick={() => setPendingImage(null)} className="text-xs">Cancel</button></div>}
                   <div className="relative" ref={logoutConfirmRef}>
                     <button
                       onClick={requestLogout}

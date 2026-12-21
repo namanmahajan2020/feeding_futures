@@ -7,6 +7,7 @@ const Donations = ({ isDarkMode }) => {
   const result = useAdminPage("donations", page);
   // Columns for the donations table
   const columns = [
+    { header: "Photo", field: "imageUrl" },
     { header: "Name", field: "name" },
     { header: "Food", field: "foodname" },
     { header: "Type", field: "meal" },

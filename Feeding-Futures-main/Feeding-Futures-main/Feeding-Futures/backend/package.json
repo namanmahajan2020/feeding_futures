@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "worker": "node workers/emailWorker.js",
-    "check": "node --check server.js && node --check middleware/auth.js && node --check middleware/validation.js && node --check middleware/redisJsonCache.js && node --check routes/userRoutes.js && node --check routes/deliveryRoutes.js && node --check routes/foodDonationRoutes.js && node --check routes/adminRoutes.js && node --check routes/feedbackRoutes.js && node --check models/User.js && node --check models/delivery.js && node --check models/foodDonation.js && node --check models/feedback.js && node --check models/OtpChallenge.js && node --check utils/pagination.js && node --check utils/otpCrypto.js && node --check services/otp.js && node --check services/userLogin.js && node --check services/emailVerification.js && node --check services/email.js && node --check services/notifications.js && node --check queues/emailQueues.js && node --check workers/emailWorker.js && node --check config/redis.js && node --check scripts/ensureIndexes.js && node --check rateLimit.integration.test.js && node --check scripts/verifyMailpitWorker.js",
+    "check": "node --check server.js && node --check middleware/auth.js && node --check middleware/validation.js && node --check middleware/imageUpload.js && node --check middleware/redisJsonCache.js && node --check routes/userRoutes.js && node --check routes/deliveryRoutes.js && node --check routes/foodDonationRoutes.js && node --check routes/adminRoutes.js && node --check routes/feedbackRoutes.js && node --check models/User.js && node --check models/delivery.js && node --check models/foodDonation.js && node --check models/AdminProfile.js && node --check models/feedback.js && node --check models/OtpChallenge.js && node --check utils/pagination.js && node --check utils/otpCrypto.js && node --check services/cloudinary.js && node --check services/userLogin.js && node --check services/emailVerification.js && node --check services/email.js && node --check services/notifications.js && node --check queues/emailQueues.js && node --check workers/emailWorker.js && node --check config/redis.js && node --check scripts/ensureIndexes.js && node --check rateLimit.integration.test.js && node --check scripts/verifyMailpitWorker.js",
     "test": "node --test",
     "ensure:indexes": "node scripts/ensureIndexes.js"
   },
@@ -18,17 +18,21 @@
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.2",
     "bullmq": "^6.9.0",
+    "cloudinary": "^2.12.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.6",
+    "file-type": "^22.4.0",
     "fs-extra": "^11.3.2",
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
     "nodemailer": "^10.6.8",
     "rate-limit-redis": "^6.0.2",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   }
 }
