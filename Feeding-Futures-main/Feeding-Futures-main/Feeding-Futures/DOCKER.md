@@ -45,7 +45,7 @@ Node 24 is an active LTS line, and Node 22 is at the end of its LTS window in De
 
 1. Install Docker Desktop with Docker Compose v2.
 2. Copy `backend/.env.example` to `backend/.env` and set MongoDB Atlas URI, JWT and OTP secrets, Admin credentials/hash, and Cloudinary credentials. Keep the file private; it is Git-ignored and excluded from image build contexts.
-3. Optional: copy `.env.example` to root `.env` to set host ports, cross-app URLs and SMTP values. The defaults are suitable for local self-hosting. For production, configure real SMTP values and public User/Admin/Delivery URLs.
+3. Optional: copy `.env.example` to root `.env` to set host ports and public frontend API URLs. Configure SMTP in `backend/.env` for a production SMTP provider; the development overlay supplies Mailpit settings for local email inspection.
 4. Build and start the full stack:
 
 ```powershell

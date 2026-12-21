@@ -1,0 +1,4 @@
+networks: !override
+  default:
+    external: true
+    name: feeding-futures_default

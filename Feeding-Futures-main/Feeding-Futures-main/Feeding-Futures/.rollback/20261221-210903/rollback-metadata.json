@@ -1,0 +1,83 @@
+﻿{
+    "createdAt":  "2026-12-21T21:09:07.0944534+05:30",
+    "projectRoot":  "C:\\mernProjects\\feeding-futures-devops\\Feeding-Futures-main\\Feeding-Futures-main\\Feeding-Futures",
+    "gitRoot":  "C:/mernProjects/feeding-futures-devops",
+    "runningContainers":  [
+                              {
+                                  "container":  "feeding-futures-api1-1",
+                                  "configuredImage":  "feeding-futures-api1",
+                                  "imageId":  "sha256:a3d59906a0b575e72c4e6caa66388a0e4f411781f2e0f35e30e23d4c97fb575f",
+                                  "rollbackTag":  "feeding-futures-api1:rollback-20261221-210903",
+                                  "status":  "running",
+                                  "health":  "healthy",
+                                  "restartPolicy":  "no"
+                              },
+                              {
+                                  "container":  "feeding-futures-api2-1",
+                                  "configuredImage":  "feeding-futures-api2",
+                                  "imageId":  "sha256:43b2d6f6092696e559de076f76a219394b2e60ea8b1f43416043667c17e869b0",
+                                  "rollbackTag":  "feeding-futures-api2:rollback-20261221-210903",
+                                  "status":  "running",
+                                  "health":  "healthy",
+                                  "restartPolicy":  "no"
+                              },
+                              {
+                                  "container":  "feeding-futures-nginx-1",
+                                  "configuredImage":  "nginx:1.27-alpine",
+                                  "imageId":  "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
+                                  "rollbackTag":  "feeding-futures-nginx:rollback-20261221-210903",
+                                  "status":  "running",
+                                  "health":  "none",
+                                  "restartPolicy":  "no"
+                              }
+                          ],
+    "preservedLocalCandidateImages":  [
+                                          {
+                                              "previous":  "feeding-futures-api:local",
+                                              "preserved":  "feeding-futures-api:pre-rollout-20261221-210903"
+                                          },
+                                          {
+                                              "previous":  "feeding-futures-gateway:local",
+                                              "preserved":  "feeding-futures-gateway:pre-rollout-20261221-210903"
+                                          },
+                                          {
+                                              "previous":  "feeding-futures-user:local",
+                                              "preserved":  "feeding-futures-user:pre-rollout-20261221-210903"
+                                          },
+                                          {
+                                              "previous":  "feeding-futures-admin:local",
+                                              "preserved":  "feeding-futures-admin:pre-rollout-20261221-210903"
+                                          },
+                                          {
+                                              "previous":  "feeding-futures-delivery:local",
+                                              "preserved":  "feeding-futures-delivery:pre-rollout-20261221-210903"
+                                          }
+                                      ],
+    "frontendContainersRunning":  [
+                                      false,
+                                      false,
+                                      false
+                                  ],
+    "builtImageRefs":  [
+                           {
+                               "image":  "feeding-futures-api:local",
+                               "imageId":  "sha256:f95f8c9c998a1322d1ec10edce0587c07c6dedcddb1c0d1f7969cb470b7f474f"
+                           },
+                           {
+                               "image":  "feeding-futures-gateway:local",
+                               "imageId":  "sha256:081c08caa6973abbad259ba21a6a9691bd8543cdac057f6304317cb7f147ffe5"
+                           },
+                           {
+                               "image":  "feeding-futures-user:local",
+                               "imageId":  "sha256:b22c773a06edf7b45ecbdc2ba5b3ed7b2f09a5497c17faf48aa03f42905d5429"
+                           },
+                           {
+                               "image":  "feeding-futures-admin:local",
+                               "imageId":  "sha256:3ac3896f295cc2daf06d57b7e17828601bb830a57e1d93b50a013d1b49b9c5bf"
+                           },
+                           {
+                               "image":  "feeding-futures-delivery:local",
+                               "imageId":  "sha256:7a0e7be79f3505773be87a66ef4451bdf6c5eea450ed1dbbd77ea743cc2aaca8"
+                           }
+                       ]
+}

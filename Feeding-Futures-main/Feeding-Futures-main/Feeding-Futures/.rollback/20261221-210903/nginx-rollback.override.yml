@@ -1,0 +1,11 @@
+services:
+  nginx:
+    image: feeding-futures-nginx:rollback-20261221-210903
+    ports: !override
+      - "8080:80"
+    volumes: !override
+      - ./.rollback/20261221-210903/nginx-legacy-port80.conf:/etc/nginx/conf.d/default.conf:ro
+networks: !override
+  default:
+    external: true
+    name: feeding-futures_default

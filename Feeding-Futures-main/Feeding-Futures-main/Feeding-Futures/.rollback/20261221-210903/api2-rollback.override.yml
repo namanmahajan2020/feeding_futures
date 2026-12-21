@@ -1,0 +1,7 @@
+services:
+  api2:
+    image: feeding-futures-api2:rollback-20261221-210903
+networks: !override
+  default:
+    external: true
+    name: feeding-futures_default

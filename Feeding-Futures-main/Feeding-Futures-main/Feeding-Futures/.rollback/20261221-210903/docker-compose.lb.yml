@@ -1,0 +1,58 @@
+# Local development convenience ports. Redis and Mailpit stay private in the
+# default Compose deployment; this overlay publishes them for local tools.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    networks: [default]
+    ports: !override
+      - "1026:1025"
+      - "8026:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api1:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      EMAIL_FROM: dev@localhost
+      EMAIL_FROM_NAME: Feeding Futures
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  api2:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      EMAIL_FROM: dev@localhost
+      EMAIL_FROM_NAME: Feeding Futures
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  worker:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      EMAIL_FROM: dev@localhost
+      EMAIL_FROM_NAME: Feeding Futures
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  redis:
+    ports: !override
+      - "6380:6379"
