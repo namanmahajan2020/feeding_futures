@@ -9,6 +9,7 @@ import { loginSchema, otpRequestSchema, otpVerifySchema, signupSchema, validateB
 
 const router = express.Router();
 const genericOtpMessage = "If the account can continue, an email will be sent when a code request is accepted. Check your inbox, including spam, or wait before requesting another code.";
+const duplicateEmailMessage = "An account with this email already exists. Please sign in or use another email address.";
 const publicUser = (user) => ({ _id: user._id, name: user.name, email: user.email, gender: user.gender, location: user.location, emailVerified: true, createdAt: user.createdAt });
 
 router.post("/signup", validateBody(signupSchema), async (req, res) => {
@@ -18,7 +19,7 @@ router.post("/signup", validateBody(signupSchema), async (req, res) => {
     if (!user) {
       user = await User.create({ name, email, password, gender, location, emailVerified: false });
     } else if (user.emailVerified) {
-      return res.status(409).json({ message: "Unable to start registration. Please review your details or try signing in." });
+      return res.status(409).json({ message: duplicateEmailMessage });
     }
     await issueOtp({ user, purpose: "email-verification", requestId: req.requestId });
     return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
@@ -29,7 +30,7 @@ router.post("/signup", validateBody(signupSchema), async (req, res) => {
         await issueOtp({ user: existing, purpose: "email-verification", requestId: req.requestId });
         return res.status(202).json({ message: genericOtpMessage, requiresOtp: true, purpose: "email-verification" });
       }
-      return res.status(409).json({ message: "Unable to start registration. Please review your details or try signing in." });
+      return res.status(409).json({ message: duplicateEmailMessage });
     }
     throw error;
   }

@@ -4,7 +4,8 @@ export function validateBody(schema) {
   return (req, res, next) => {
     const result = schema.safeParse(req.body);
     if (!result.success) {
-      return res.status(400).json({ message: "Invalid request", errors: result.error.issues.map((issue) => ({ field: issue.path.join("."), message: issue.message })) });
+      const errors = result.error.issues.map((issue) => ({ field: issue.path.join("."), message: issue.message }));
+      return res.status(400).json({ message: errors[0]?.message || "Please check the submitted fields.", errors });
     }
     req.body = result.data;
     return next();

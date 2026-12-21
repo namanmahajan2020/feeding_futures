@@ -2,6 +2,11 @@ export function getAuthRequestErrorMessage(error) {
   const response = error?.response;
   if (!response) return "Unable to connect to the server. Please try again.";
   if (typeof response.data?.message === "string" && response.data.message.trim()) return response.data.message;
+  if (typeof response.data?.error === "string" && response.data.error.trim()) return response.data.error;
+  if (Array.isArray(response.data?.errors) && response.data.errors.length) {
+    const first = response.data.errors[0];
+    if (typeof first?.message === "string" && first.message.trim()) return `${first.field ? `${first.field}: ` : ""}${first.message}`;
+  }
   if (response.status === 400) return "Please check the information and try again.";
   if (response.status === 401) return "Incorrect email or password. Please try again.";
   if (response.status === 403) return "You are not allowed to complete this request.";
