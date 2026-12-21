@@ -150,8 +150,8 @@ const corsOptions = {
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors(corsOptions));
-app.use(express.json({ limit: "32kb" }));
 app.use(["/api", "/health"], noStoreApiResponse);
+app.use(express.json({ limit: "32kb" }));
 
 const makeLimiter = (windowMs, limit, message, prefix, keyGenerator) => rateLimit({
   windowMs,

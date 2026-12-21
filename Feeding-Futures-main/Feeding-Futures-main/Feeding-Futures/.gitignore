@@ -3,4 +3,9 @@ node_modules
 dist
 
 # Environment variables
-*.env
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
