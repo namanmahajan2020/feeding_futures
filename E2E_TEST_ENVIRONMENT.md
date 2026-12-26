@@ -14,7 +14,7 @@ This setup is separate from the deployed `feeding-futures` Compose project. It d
 
 1. Copy `.env.e2e.example` to `.env.e2e`. `.env.e2e` is ignored by Git.
 2. Generate two different random values of at least 32 characters for `E2E_JWT_SECRET` and `E2E_OTP_HASH_SECRET`. Keep these local and unrelated to deployed secrets.
-3. Set a dedicated test Admin email. Generate a bcrypt hash for a test-only password using the existing `bcryptjs` dependency; put the hash in `E2E_ADMIN_PASSWORD_HASH`. Do not use or copy the deployed Admin password/hash.
+3. Set a dedicated test Admin email. Generate a bcrypt hash for a test-only password using the existing `bcryptjs` dependency; put the hash in single quotes in `E2E_ADMIN_PASSWORD_HASH` so Compose preserves the `$` characters. Keep the matching password in the ignored `E2E_ADMIN_TEST_PASSWORD` field for local manual login. Do not use or copy the deployed Admin password/hash.
 4. Leave `E2E_CLOUDINARY_*` blank unless a separate test Cloudinary account and restricted test API key have been provisioned.
 5. Confirm the intended configuration without printing secrets:
 
@@ -51,7 +51,7 @@ Do not set Admin credentials in a `VITE_*` variable; Vite embeds those in browse
 
 ## Dedicated test accounts
 
-- **Admin:** use the email and test-only bcrypt password whose hash is in `.env.e2e`; create no deployed account.
+- **Admin:** use `E2E_ADMIN_EMAIL` and `E2E_ADMIN_TEST_PASSWORD` from local `.env.e2e`; the API receives only its bcrypt hash. Create no deployed account.
 - **User:** sign up from the isolated User frontend with a unique address in a controlled test mailbox. Read the OTP only from the isolated Mailpit UI.
 - **Delivery Partner A and B:** sign up through the isolated Delivery frontend with two different controlled test addresses and distinct names/locations. Record their generated account IDs and tokens only in local test notes. No accounts are created by this preparation step.
 

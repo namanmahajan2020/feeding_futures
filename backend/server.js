@@ -244,7 +244,7 @@ app.use((error, req, res, _next) => {
 const PORT = process.env.PORT || 5000;
 
 if (process.env.VERCEL !== "1") {
-  const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running at http://localhost:${PORT}`);
   });
   const shutdown = async (signal) => {

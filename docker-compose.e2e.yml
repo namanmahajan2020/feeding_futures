@@ -92,6 +92,7 @@ services:
 
   e2e-worker:
     image: feeding-futures-e2e-api:local
+    pull_policy: never
     command: ["node", "workers/emailWorker.js"]
     restart: unless-stopped
     environment:
