@@ -179,9 +179,9 @@ const notificationWorker = new Worker(
   }
 );
 
-// Worker identity and SMTP readiness.
+// Worker identity and Brevo API readiness.
 const workerId = randomUUID();
-let smtpReady = false;
+let brevoApiReady = false;
 
 // Wait for Redis and workers.
 await Promise.all([
@@ -194,25 +194,22 @@ await Promise.all([
   notificationConnection.ping()
 ]);
 
-// Verify SMTP and log diagnostic details if it fails.
+// Verify Brevo API configuration.
 await verifyEmailTransport()
   .then(() => {
-    smtpReady = true;
+    brevoApiReady = true;
 
     console.log(JSON.stringify({
       level: "info",
-      event: "smtp_transport_verified"
+      event: "brevo_api_configured"
     }));
   })
   .catch((error) => {
     console.error(JSON.stringify({
       level: "error",
-      event: "smtp_transport_unavailable",
+      event: "brevo_api_configuration_failed",
       errorName: error?.name || "Error",
-      errorCode: error?.code || null,
-      responseCode: error?.responseCode || null,
-      command: error?.command || null,
-      message: error?.message || "Unknown SMTP error"
+      message: error?.message || "Unknown error"
     }));
   });
 
@@ -230,7 +227,7 @@ const heartbeat = async () => {
         otpWorker.isRunning() &&
         notificationWorker.isRunning(),
       queueNames: QUEUE_NAMES,
-      smtpReady
+      brevoApiReady
     }),
     "EX",
     WORKER_HEARTBEAT_TTL_SECONDS
